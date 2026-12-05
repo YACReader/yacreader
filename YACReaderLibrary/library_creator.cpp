@@ -28,6 +28,32 @@
 using namespace std;
 using namespace YACReader;
 
+namespace {
+
+int updateNameCompare(const QString &left, const QString &right)
+{
+    int comparison = naturalCompare(left, right, Qt::CaseInsensitive);
+    if (comparison == 0) {
+        comparison = naturalCompare(left, right, Qt::CaseSensitive);
+    }
+    if (comparison == 0) {
+        comparison = QString::localeAwareCompare(left, right);
+    }
+    return comparison;
+}
+
+bool updateNameLessThan(const QString &left, const QString &right)
+{
+    return updateNameCompare(left, right) < 0;
+}
+
+bool updateNameLessThanFileInfo(const QFileInfo &left, const QFileInfo &right)
+{
+    return updateNameLessThan(left.fileName(), right.fileName());
+}
+
+}
+
 Folder rootFolder(QSqlDatabase &db)
 {
     QSqlQuery selectQuery(db);
@@ -643,8 +669,8 @@ void LibraryCreator::update(QDir dirS)
     dirS.setSorting(QDir::Name | QDir::IgnoreCase | QDir::LocaleAware);
     QFileInfoList listSFiles = dirS.entryInfoList();
 
-    std::sort(listSFolders.begin(), listSFolders.end(), naturalSortLessThanCIFileInfo);
-    std::sort(listSFiles.begin(), listSFiles.end(), naturalSortLessThanCIFileInfo);
+    std::sort(listSFolders.begin(), listSFolders.end(), updateNameLessThanFileInfo);
+    std::sort(listSFiles.begin(), listSFiles.end(), updateNameLessThanFileInfo);
 
     QFileInfoList listS;
     listS.append(listSFolders);
@@ -662,10 +688,10 @@ void LibraryCreator::update(QDir dirS)
 
     QList<DiskItem> listD;
     std::sort(folders.begin(), folders.end(), [](const Folder &left, const Folder &right) {
-        return naturalSortLessThanCI(left.name, right.name);
+        return updateNameLessThan(left.name, right.name);
     });
     std::sort(comics.begin(), comics.end(), [](const ComicDB &left, const ComicDB &right) {
-        return naturalSortLessThanCI(left.file.fileName, right.file.fileName);
+        return updateNameLessThan(left.file.fileName, right.file.fileName);
     });
     for (const auto &folder : folders)
         listD.append(folder);
@@ -754,7 +780,7 @@ void LibraryCreator::update(QDir dirS)
                                              fileInfoD);
             const bool isFolderD = std::holds_alternative<Folder>(fileInfoD);
 
-            int comparation = QString::localeAwareCompare(nameS, nameD);
+            int comparation = updateNameCompare(nameS, nameD);
             if (fileInfoS.isDir() && isFolderD)
                 if (comparation == 0) // same folder, update
                 {
@@ -822,7 +848,7 @@ void LibraryCreator::update(QDir dirS)
                 } else // both are files  //BUG on windows (no case sensitive)
                 {
                     // nameD.remove(nameD.size()-4,4);
-                    int comparation = QString::localeAwareCompare(nameS, nameD);
+                    int comparation = updateNameCompare(nameS, nameD);
                     if (comparation < 0) // create new thumbnail
                     {
 #ifdef Q_OS_MACOS
