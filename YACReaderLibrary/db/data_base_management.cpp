@@ -645,6 +645,8 @@ bool DataBaseManagement::createTables(QSqlDatabase &database)
 
         // One schema change for entries, placeholders, smart lists, and list folders.
         success = success && DataBaseManagement::createV10_5Tables(database);
+
+        success = success && DataBaseManagement::createV10_5_3Indexes(database);
     }
 
     return success;
@@ -1017,6 +1019,14 @@ bool DataBaseManagement::createComicDeleteTrigger(QSqlDatabase &database)
                                         "UPDATE label_entry SET last_known_name = OLD.fileName, last_known_path = OLD.path "
                                         "WHERE comic_info_id = OLD.comicInfoId; "
                                         "END");
+}
+
+bool DataBaseManagement::createV10_5_3Indexes(QSqlDatabase &database)
+{
+    QSqlQuery query(database);
+    return query.exec("CREATE INDEX folder_parent_index ON folder (parentId)") &&
+            query.exec("CREATE INDEX comic_parent_index ON comic (parentId)") &&
+            query.exec("CREATE INDEX comic_info_added_index ON comic_info (added)");
 }
 
 bool DataBaseManagement::createV10_5Tables(QSqlDatabase &database)
@@ -1615,6 +1625,7 @@ bool DataBaseManagement::updateToCurrentVersion(const QString &libraryPath, bool
     const bool pre9_14 = compareVersions(oldVersion, "9.14.0") < 0;
     const bool pre9_16 = compareVersions(oldVersion, "9.16.0") < 0;
     const bool pre10_5 = compareVersions(oldVersion, "10.5.0") < 0;
+    const bool pre10_5_3 = compareVersions(oldVersion, "10.5.3") < 0;
 
     QString connectionName = "";
     bool returnValue = true;
@@ -1835,6 +1846,10 @@ bool DataBaseManagement::updateToCurrentVersion(const QString &libraryPath, bool
                     for (const auto index : { "comic_label_ordering_index", "reading_list_ordering_index", "comic_reading_list_ordering_index", "comic_default_reading_list_ordering_index" }) {
                         returnValue = returnValue && dropWrongIndexes.exec(QString("DROP INDEX IF EXISTS %1").arg(index));
                     }
+                }
+
+                if (pre10_5_3) {
+                    returnValue = returnValue && createV10_5_3Indexes(db);
                 }
 
                 if (returnValue) {
