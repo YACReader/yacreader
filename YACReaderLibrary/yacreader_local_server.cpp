@@ -250,9 +250,19 @@ void YACReaderClientConnectionWorker::getComicInfoFromReadingList(quint64 librar
         position = siblings.indexOf(comic);
 }
 
+// The reader sends only its current page: the last page means that the comic was read. The other updates of a comic
+// must not apply this rule, or a new comic or an unread comic with 1 page becomes read.
+static void markAsReadOnTheLastPage(ComicInfo &info)
+{
+    if (info.currentPage == info.numPages.toInt()) {
+        info.read = true;
+    }
+}
+
 void YACReaderClientConnectionWorker::updateComic(quint64 libraryId, ComicDB &comic)
 {
     QMutexLocker locker(&dbMutex);
+    markAsReadOnTheLastPage(comic.info);
     DBHelper::update(libraryId, comic.info);
     emit comicUpdated(libraryId, comic);
 }
@@ -260,6 +270,7 @@ void YACReaderClientConnectionWorker::updateComic(quint64 libraryId, ComicDB &co
 void YACReaderClientConnectionWorker::updateComic(quint64 libraryId, ComicDB &comic, qulonglong nextComicId)
 {
     QMutexLocker locker(&dbMutex);
+    markAsReadOnTheLastPage(comic.info);
     DBHelper::update(libraryId, comic.info);
     DBHelper::setComicAsReading(libraryId, ComicId(nextComicId));
 

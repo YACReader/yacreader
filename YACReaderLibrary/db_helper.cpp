@@ -1096,9 +1096,7 @@ bool DBHelper::update(ComicInfo *comicInfo, QSqlDatabase &db)
     updateComicInfo.bindValue(":coverPage", comicInfo->coverPage);
     updateComicInfo.bindValue(":numPages", comicInfo->numPages);
 
-    bool read = comicInfo->read || comicInfo->currentPage == comicInfo->numPages.toInt(); // if current page is the las page, the comic is read(completed)
-    comicInfo->read = read;
-    updateComicInfo.bindValue(":read", read ? 1 : 0);
+    updateComicInfo.bindValue(":read", comicInfo->read ? 1 : 0);
     updateComicInfo.bindValue(":id", comicInfo->id.value());
     updateComicInfo.bindValue(":edited", comicInfo->edited ? 1 : 0);
 
@@ -1383,7 +1381,6 @@ void DBHelper::setComicAsReading(qulonglong libraryId, ComicId comicId)
         bool found;
         ComicDB comic = DBHelper::loadComic(comicId.value(), db, found);
         comic.info.hasBeenOpened = true;
-        comic.info.read = comic.info.read || comic.info.currentPage == comic.info.numPages;
 
         DBHelper::updateReadingRemoteProgress(comic.info, db);
         connectionName = db.connectionName();
@@ -1411,6 +1408,13 @@ void DBHelper::updateReadingRemoteProgress(const ComicInfo &comicInfo, QSqlDatab
     updateComicInfo.exec();
 
     updateComicInfo.clear();
+}
+
+// A client also sends page 1 for the next comic of a comic that it finished, so with 1 page only the read flag of
+// the client completes the comic
+static bool syncedPageCompletesTheComic(int currentPage, const QVariant &numPages)
+{
+    return numPages.toInt() > 1 && currentPage == numPages.toInt();
 }
 
 QMap<qulonglong, QList<ComicDB>> DBHelper::updateFromRemoteClient(const QMap<qulonglong, QList<ComicProgressUpdate>> &comics, bool clientSendsHasBeenOpened, bool clientSendsImageFilters)
@@ -1475,7 +1479,7 @@ QMap<qulonglong, QList<ComicDB>> DBHelper::updateFromRemoteClient(const QMap<qul
 
                     comic.info.currentPage = qMax(comic.info.currentPage, comicInfo.currentPage);
 
-                    if (comic.info.currentPage == comic.info.numPages)
+                    if (syncedPageCompletesTheComic(comicInfo.currentPage, comic.info.numPages))
                         comic.info.read = true;
 
                     comic.info.read = comic.info.read || comicInfo.read;
@@ -1570,7 +1574,7 @@ QList<QUuid> DBHelper::updateFromRemoteClientWithHash(const QList<ComicInfo> &co
                 if (comicInfo.currentPage > 0) {
                     info.currentPage = comicInfo.currentPage;
 
-                    if (info.currentPage == info.numPages)
+                    if (syncedPageCompletesTheComic(comicInfo.currentPage, info.numPages))
                         info.read = true;
 
                     info.hasBeenOpened = true;
@@ -1582,6 +1586,8 @@ QList<QUuid> DBHelper::updateFromRemoteClientWithHash(const QList<ComicInfo> &co
                 if (comicInfo.rating > 0) {
                     info.rating = comicInfo.rating;
                 }
+
+                info.read = info.read || comicInfo.read;
 
                 updateComicInfo.bindValue(":read", info.read ? 1 : 0);
                 updateComicInfo.bindValue(":currentPage", info.currentPage);

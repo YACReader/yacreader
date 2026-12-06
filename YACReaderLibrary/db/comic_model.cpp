@@ -1250,8 +1250,6 @@ QVector<YACReaderComicReadStatus> ComicModel::getReadList()
         const auto &info = *infoOfRow;
         if (info.read)
             readList[i] = YACReader::Read;
-        else if (info.currentPage == info.numPages.toInt())
-            readList[i] = YACReader::Read;
         else if (info.hasBeenOpened)
             readList[i] = YACReader::Opened;
         else
