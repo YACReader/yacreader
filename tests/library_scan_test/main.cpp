@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSqlDatabase>
@@ -19,6 +20,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <filesystem>
 #include <functional>
 #include <memory>
 
@@ -110,13 +112,17 @@ private slots:
     void folderUpdateGivesANewFileItsMissingComic();
     void updateKeepsTheRowsAfterANewNumberedName();
     void updateTakesAChangedNameAsANewFile();
+    void updateDoesNotEnterALoopOfLinks();
+    void folderUpdateDoesNotEnterALoopOfLinks();
 
 private:
     std::unique_ptr<QTemporaryDir> root;
     QString source;
+    QStringList links;
 
     bool writeComic(const QString &relativePath, const QColor &color, int padding = 0);
     bool removePath(const QString &relativePath);
+    bool linkFolder(const QString &relativePath, const QString &relativeTarget);
     bool scan(bool create);
     bool scanFolder(const QString &relativePath);
     // the placeholders 5 (cover key5, in /c/d), 6 (in /c/d and /b), and 7 (cover key7, in /c/d and a reading list)
@@ -146,6 +152,11 @@ void LibraryScanTest::init()
 
 void LibraryScanTest::cleanup()
 {
+    // without the links, the removal of the folder does not follow a loop
+    for (const auto &link : std::as_const(links)) {
+        QVERIFY(QFile::remove(link) || QDir().rmdir(link));
+    }
+    links.clear();
     root.reset();
 }
 
@@ -166,6 +177,21 @@ bool LibraryScanTest::removePath(const QString &relativePath)
 {
     const QFileInfo info(source + "/" + relativePath);
     return info.isDir() ? QDir(info.absoluteFilePath()).removeRecursively() : QFile::remove(info.absoluteFilePath());
+}
+
+// a junction on Windows, a symbolic link there needs privileges
+bool LibraryScanTest::linkFolder(const QString &relativePath, const QString &relativeTarget)
+{
+    const auto path = QDir::toNativeSeparators(source + "/" + relativePath);
+    const auto target = QDir::toNativeSeparators(QDir::cleanPath(source + "/" + relativeTarget));
+    links.append(path);
+#ifdef Q_OS_WIN
+    return QProcess::execute("cmd", { "/c", "mklink", "/J", path, target }) == 0;
+#else
+    std::error_code error;
+    std::filesystem::create_directory_symlink(target.toStdString(), path.toStdString(), error);
+    return !error;
+#endif
 }
 
 bool LibraryScanTest::scan(bool create)
@@ -657,6 +683,36 @@ void LibraryScanTest::updateTakesAChangedNameAsANewFile()
                                               "/c/d/d1.cbz|/c/d",
                                               "/z.cbz|/",
                                       }));
+}
+
+// the folders of a link are added, but not a folder inside a loop of links
+void LibraryScanTest::updateDoesNotEnterALoopOfLinks()
+{
+    QVERIFY(linkFolder("b/up", "."));
+    QVERIFY(linkFolder("e", "b"));
+    QVERIFY(scan(false));
+
+    QCOMPARE(rows(comicsWithFolders), QStringList({
+                                              "/a.cbz|/",
+                                              "/b.cbz|/",
+                                              "/b/b1.cbz|/b",
+                                              "/b/b2.cbz|/b",
+                                              "/c/d/d1.cbz|/c/d",
+                                              "/e/b1.cbz|/e",
+                                              "/e/b2.cbz|/e",
+                                              "/z.cbz|/",
+                                      }));
+    QCOMPARE(rows(folders), QStringList({ "/b|2", "/c|1", "/c/d|1", "/e|2" }));
+}
+
+// the parents of the updated folder are part of a loop
+void LibraryScanTest::folderUpdateDoesNotEnterALoopOfLinks()
+{
+    QVERIFY(linkFolder("b/up", "."));
+    QVERIFY(scanFolder("b"));
+
+    QCOMPARE(rows(folders), QStringList({ "/b|2", "/c|1", "/c/d|1" }));
+    QCOMPARE(value("SELECT COUNT(*) FROM comic"), QString("6"));
 }
 
 QTEST_GUILESS_MAIN(LibraryScanTest)
