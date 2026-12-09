@@ -1026,7 +1026,8 @@ bool DataBaseManagement::createV10_5_3Indexes(QSqlDatabase &database)
     QSqlQuery query(database);
     return query.exec("CREATE INDEX folder_parent_index ON folder (parentId)") &&
             query.exec("CREATE INDEX comic_parent_index ON comic (parentId)") &&
-            query.exec("CREATE INDEX comic_info_added_index ON comic_info (added)");
+            query.exec("CREATE INDEX comic_info_added_index ON comic_info (added)") &&
+            query.exec("CREATE INDEX IF NOT EXISTS last_time_opened_index ON comic_info (lastTimeOpened)");
 }
 
 bool DataBaseManagement::createV10_5Tables(QSqlDatabase &database)
