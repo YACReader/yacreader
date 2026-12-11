@@ -24,6 +24,7 @@
 #include "controllers/v2/tagscontroller_v2.h"
 #include "controllers/v2/updatecomiccontroller_v2.h"
 #include "controllers/v2/updatelibrariescontroller_v2.h"
+#include "controllers/v3/comicfilecontroller_v3.h"
 #include "controllers/v3/covercontroller_v3.h"
 #include "controllers/v3/favoritescontroller_v3.h"
 #include "controllers/v3/foldercontentcontroller_v3.h"
@@ -262,6 +263,7 @@ void RequestMapper::serviceV3(HttpRequest &request, HttpResponse &response)
     QRegExp smartListFolder("/v3/library/([0-9]+)/smart_list_folder/([0-9]+)/?");
     QRegExp librariesMaintenance("/v3/libraries/maintenance/?");
     QRegExp libraryLockRecovery("/v3/library/([0-9]+)/maintenance/recover/?");
+    QRegExp comicFile("/v3/library/([0-9]+)/comic/([0-9]+)/file/?");
     QRegExp comicUpdate("/v3/library/([0-9]+)/comic/([0-9]+)/?"); // PATCH: change fields of a comic
     QRegExp folderUpdate("/v3/library/([0-9]+)/folder/([0-9]+)/?"); // PATCH: change fields of a folder
     QRegExp deletedComic("/v3/library/([0-9]+)/deleted_comic/([0-9]+)/?");
@@ -339,6 +341,9 @@ void RequestMapper::serviceV3(HttpRequest &request, HttpResponse &response)
         libraryId = libraryLockRecovery.cap(1).toInt();
         method = "POST";
         controller = std::make_unique<LibraryMaintenanceControllerV3>(*libraryId);
+    } else if (comicFile.exactMatch(path)) {
+        libraryId = comicFile.cap(1).toInt();
+        controller = std::make_unique<ComicFileControllerV3>(*libraryId, ComicId(comicFile.cap(2).toULongLong()));
     } else if (comicUpdate.exactMatch(path)) {
         libraryId = comicUpdate.cap(1).toInt();
         method = "PATCH";

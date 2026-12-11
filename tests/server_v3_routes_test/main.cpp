@@ -6,6 +6,8 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -56,6 +58,10 @@ private slots:
     void missingComicsHaveTheirListItemAndAllTheirMetadata();
     void missingComicsThatAreNotInTheLibraryAreNotFound();
     void folderInfoHasTheComicsAndPlaceholdersOfTheWholeTree();
+    void comicFileIsTheFileOfTheComic();
+    void comicFileRangeContinuesADownload();
+    void comicFileWithoutAFileIsNotFound();
+    void comicFileRangeOfAnotherVersionSendsTheWholeFile();
 
 private:
     bool exec(const QString &sql);
@@ -125,7 +131,7 @@ void ServerV3RoutesTest::versionIsTheVersionOfV3()
     for (const auto &path : { QString("/v3/version"), QString("/v3/version/") }) {
         const auto answer = server->request("GET", path);
         QCOMPARE(answer.status, 200);
-        QCOMPARE(answer.body, QByteArray("3.2"));
+        QCOMPARE(answer.body, QByteArray("3.3"));
     }
     QCOMPARE(server->request("GET", "/v2/version").body, QByteArray("2.3"));
 }
@@ -757,6 +763,92 @@ void ServerV3RoutesTest::folderInfoHasTheComicsAndPlaceholdersOfTheWholeTree()
     QCOMPARE(server->request("GET", library + "/folder/99/info").status, 404);
     QCOMPARE(server->request("GET", "/v3/library/77/folder/2/info").status, 404);
     QCOMPARE(server->request("POST", library + "/folder/2/info").status, 405);
+}
+
+// larger than one chunk of the controller
+static QByteArray writeComicFile(const QString &path, int size = 200000)
+{
+    QByteArray content;
+    for (int i = 0; i < size; i++)
+        content.append(char(i % 251));
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(content) != content.size())
+        return { };
+    return content;
+}
+
+void ServerV3RoutesTest::comicFileIsTheFileOfTheComic()
+{
+    const auto content = writeComicFile(libraryPath + "/Series/c1.cbz");
+    QVERIFY(!content.isEmpty());
+    const auto path = QString("/v3/library/%1/comic/1/file").arg(libraryId);
+
+    const auto answer = server->request("GET", path);
+    QCOMPARE(answer.status, 200);
+    QCOMPARE(answer.contentType, QString("application/octet-stream"));
+    QVERIFY(answer.hasContentLength);
+    QCOMPARE(answer.body, content);
+    QCOMPARE(server->request("POST", path).status, 405);
+}
+
+void ServerV3RoutesTest::comicFileRangeContinuesADownload()
+{
+    const auto content = writeComicFile(libraryPath + "/Series/c1.cbz");
+    QVERIFY(!content.isEmpty());
+    const auto path = QString("/v3/library/%1/comic/1/file").arg(libraryId);
+
+    const auto rest = server->request("GET", path, { }, { { "Range", "bytes=70000-" } });
+    QCOMPARE(rest.status, 206);
+    QCOMPARE(rest.contentRange, QByteArray("bytes 70000-199999/200000"));
+    QCOMPARE(rest.body, content.mid(70000));
+
+    const auto part = server->request("GET", path, { }, { { "Range", "bytes=10-19" } });
+    QCOMPARE(part.status, 206);
+    QCOMPARE(part.body, content.mid(10, 10));
+
+    const auto after = server->request("GET", path, { }, { { "Range", "bytes=200000-" } });
+    QCOMPARE(after.status, 416);
+    QCOMPARE(after.contentRange, QByteArray("bytes */200000"));
+
+    // a range that is not used gives the whole file
+    const auto suffix = server->request("GET", path, { }, { { "Range", "bytes=-100" } });
+    QCOMPARE(suffix.status, 200);
+    QCOMPARE(suffix.body, content);
+}
+
+void ServerV3RoutesTest::comicFileWithoutAFileIsNotFound()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    // the comic of the DB without its file on disk, a deleted comic, a comic that is not in the DB, a library that is not there
+    QFile::remove(libraryPath + "/Series/c2.cbz");
+    QCOMPARE(server->request("GET", library + "/comic/2/file").status, 404);
+    QCOMPARE(server->request("GET", library + "/comic/4/file").status, 404);
+    QCOMPARE(server->request("GET", library + "/comic/99/file").status, 404);
+    QCOMPARE(server->request("GET", "/v3/library/77/comic/1/file").status, 404);
+}
+
+// a client continues a download with the ETag of its first answer
+void ServerV3RoutesTest::comicFileRangeOfAnotherVersionSendsTheWholeFile()
+{
+    const auto content = writeComicFile(libraryPath + "/Series/c1.cbz");
+    QVERIFY(!content.isEmpty());
+    const auto path = QString("/v3/library/%1/comic/1/file").arg(libraryId);
+
+    const auto first = server->request("GET", path);
+    QVERIFY(!first.etag.isEmpty());
+
+    const auto same = server->request("GET", path, { }, { { "Range", "bytes=70000-" }, { "If-Range", first.etag } });
+    QCOMPARE(same.status, 206);
+    QCOMPARE(same.etag, first.etag);
+    QCOMPARE(same.body, content.mid(70000));
+
+    const auto replaced = writeComicFile(libraryPath + "/Series/c1.cbz", 150000);
+    QVERIFY(!replaced.isEmpty());
+    const auto other = server->request("GET", path, { }, { { "Range", "bytes=70000-" }, { "If-Range", first.etag } });
+    QCOMPARE(other.status, 200);
+    QVERIFY(other.etag != first.etag);
+    QCOMPARE(other.body, replaced);
 }
 
 QTEST_GUILESS_MAIN(ServerV3RoutesTest)

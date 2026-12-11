@@ -16,6 +16,11 @@ std::optional<QString> coverRequestFile(const QString &libraryPath, const QStrin
     return file;
 }
 
+QByteArray fileETag(const QFileInfo &info)
+{
+    return '"' + QByteArray::number(info.lastModified().toMSecsSinceEpoch(), 16) + '-' + QByteArray::number(info.size(), 16) + '"';
+}
+
 bool serveCover(const stefanfrings::HttpRequest &request, stefanfrings::HttpResponse &response, const QString &libraryPath, const QString &fileName)
 {
     const auto path = coverRequestFile(libraryPath, fileName);
@@ -26,7 +31,7 @@ bool serveCover(const stefanfrings::HttpRequest &request, stefanfrings::HttpResp
     if (!info.isFile())
         return false;
 
-    const auto etag = '"' + QByteArray::number(info.lastModified().toMSecsSinceEpoch(), 16) + '-' + QByteArray::number(info.size(), 16) + '"';
+    const auto etag = fileETag(info);
 
     if (request.getHeader("If-None-Match").contains(etag)) {
         response.setStatus(304, "Not Modified");
