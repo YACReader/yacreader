@@ -9,6 +9,7 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 * Show the full title of the comic in the window title: series, volume, number and title.
 * Fixed some themes issues.
 * Add "Space between pages" to the double page options, to separate the pages by a number of screen pixels. The book fold shadow follows the pages.
+* Language names start with a capital letter in the language selector.
 
 ### YACReaderLibrary
 
@@ -16,6 +17,7 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 * Show the series next to the title in the grid cells of reading lists, labels, smart lists and search results, so comics from different series are easy to tell apart.
 * Add "Go to location" and "Set as read" to the continue reading context menu.
 * Improve the main toolbar theming on Windows. If you created a custom theme you'll need to update it.
+* Language names start with a capital letter in the language selector.
 
 ### Server
 
