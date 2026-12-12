@@ -518,24 +518,24 @@ bool Render::pageCannotBeRendered(int page) const
     return buffer[index]->isNull() && pageRenders[index] != nullptr && pageRenders[index]->isFinished();
 }
 
-DoublePageSpread Render::currentDoublePageSpread(bool manga, int gap)
+DoublePageSpread Render::currentDoublePageSpread(bool manga, int gap, bool centerSeam)
 {
     if (!currentPageIsDoublePage()) {
         return { };
     }
     return layoutDoublePageSpread(buffer[currentPageBufferedIndex]->size(), buffer[currentPageBufferedIndex + 1]->size(),
-                                  imageRotation, manga, gap);
+                                  imageRotation, manga, gap, centerSeam);
 }
 
-QPixmap *Render::getCurrentDoublePage(bool manga, int gap, DoublePageSpread *spread)
+QPixmap *Render::getCurrentDoublePage(bool manga, int gap, bool centerSeam, DoublePageSpread *spread)
 {
-    const DoublePageSpread layout = currentDoublePageSpread(manga, gap);
+    const DoublePageSpread layout = currentDoublePageSpread(manga, gap, centerSeam);
     if (!layout.isValid()) {
         return nullptr;
     }
 
     auto page = new QPixmap(layout.size);
-    // the gap shows the background of the viewer
+    // the gap and the space next to a narrower page show the background of the viewer
     if (!layout.coversImage()) {
         page->fill(Qt::transparent);
     }

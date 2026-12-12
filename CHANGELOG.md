@@ -8,6 +8,7 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 
 * Show the full title of the comic in the window title: series, volume, number and title.
 * Fixed some themes issues.
+* Fix the center of the double page view moving left or right when the two pages have different widths: the seam between the pages now stays at the same place on screen.
 * Add "Space between pages" to the double page options, to separate the pages by a number of screen pixels. The book fold shadow follows the pages.
 * Language names start with a capital letter in the language selector.
 

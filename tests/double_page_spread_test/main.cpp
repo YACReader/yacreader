@@ -7,8 +7,8 @@
 
 namespace {
 
-// the space between the pages along the axis that crosses the seam
-int spaceBetweenPages(const DoublePageSpread &spread)
+// the position of the seam along the axis that crosses it: the middle of the gap
+qreal seamPosition(const DoublePageSpread &spread)
 {
     const bool sideBySide = spread.seamOrientation == Qt::Vertical;
     const QRect &first = spread.firstPageRect;
@@ -18,7 +18,12 @@ int spaceBetweenPages(const DoublePageSpread &spread)
     const QRect &end = firstAtStart ? second : first;
     const int startEdge = sideBySide ? start.left() + start.width() : start.top() + start.height();
     const int endEdge = sideBySide ? end.left() : end.top();
-    return endEdge - startEdge;
+    return (startEdge + endEdge) / 2.0;
+}
+
+qreal spreadLength(const DoublePageSpread &spread)
+{
+    return spread.seamOrientation == Qt::Vertical ? spread.size.width() : spread.size.height();
 }
 
 // fit modes of the viewer, for a viewport of `viewport`
@@ -56,14 +61,15 @@ class DoublePageSpreadTest : public QObject
 
 private slots:
     void equalPagesTouchAtTheCenter();
-    void layoutKeepsThePreviousOutput();
-    void gapSeparatesThePagesOfAnyPair_data();
-    void gapSeparatesThePagesOfAnyPair();
+    void narrowerPageIsAlignedToTheSeam();
+    void seamIsCenteredForAnyPair_data();
+    void seamIsCenteredForAnyPair();
     void pagesGetTheSameHeight();
-    void gapSeparatesThePages();
+    void gapIsCenteredOnTheSeam();
     void readingOrder_data();
     void readingOrder();
     void stackedPagesGetTheSameWidth();
+    void packedLayoutKeepsThePreviousOutput();
     void invalidInput();
     void normalizedRect();
     void imageGapIsTheScreenGapOnScreen_data();
@@ -73,7 +79,7 @@ private slots:
 
 void DoublePageSpreadTest::equalPagesTouchAtTheCenter()
 {
-    const auto spread = layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 0, false, 0);
+    const auto spread = layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 0, false, 0, true);
 
     QVERIFY(spread.isValid());
     QCOMPARE(spread.size, QSize(2000, 1500));
@@ -84,22 +90,17 @@ void DoublePageSpreadTest::equalPagesTouchAtTheCenter()
     QVERIFY(spread.coversImage());
 }
 
-// without a gap the pages are composed as before, one after the other
-void DoublePageSpreadTest::layoutKeepsThePreviousOutput()
+void DoublePageSpreadTest::narrowerPageIsAlignedToTheSeam()
 {
-    const auto spread = layoutDoublePageSpread(QSize(800, 1500), QSize(1000, 1500), 0, false, 0);
-    QCOMPARE(spread.size, QSize(1800, 1500));
-    QCOMPARE(spread.firstPageRect, QRect(0, 0, 800, 1500));
-    QCOMPARE(spread.secondPageRect, QRect(800, 0, 1000, 1500));
-    QVERIFY(spread.coversImage());
+    const auto spread = layoutDoublePageSpread(QSize(800, 1500), QSize(1000, 1500), 0, false, 0, true);
 
-    const auto manga = layoutDoublePageSpread(QSize(800, 1500), QSize(1000, 1500), 0, true, 0);
-    QCOMPARE(manga.size, QSize(1800, 1500));
-    QCOMPARE(manga.secondPageRect, QRect(0, 0, 1000, 1500));
-    QCOMPARE(manga.firstPageRect, QRect(1000, 0, 800, 1500));
+    QCOMPARE(spread.size, QSize(2000, 1500));
+    QCOMPARE(spread.firstPageRect, QRect(200, 0, 800, 1500));
+    QCOMPARE(spread.secondPageRect, QRect(1000, 0, 1000, 1500));
+    QVERIFY(!spread.coversImage());
 }
 
-void DoublePageSpreadTest::gapSeparatesThePagesOfAnyPair_data()
+void DoublePageSpreadTest::seamIsCenteredForAnyPair_data()
 {
     QTest::addColumn<QSize>("first");
     QTest::addColumn<QSize>("second");
@@ -118,7 +119,7 @@ void DoublePageSpreadTest::gapSeparatesThePagesOfAnyPair_data()
     QTest::newRow("stacked gap") << QSize(1500, 1000) << QSize(1500, 900) << 270 << false << 12;
 }
 
-void DoublePageSpreadTest::gapSeparatesThePagesOfAnyPair()
+void DoublePageSpreadTest::seamIsCenteredForAnyPair()
 {
     QFETCH(QSize, first);
     QFETCH(QSize, second);
@@ -126,12 +127,11 @@ void DoublePageSpreadTest::gapSeparatesThePagesOfAnyPair()
     QFETCH(bool, manga);
     QFETCH(int, gap);
 
-    const auto spread = layoutDoublePageSpread(first, second, rotation, manga, gap);
+    const auto spread = layoutDoublePageSpread(first, second, rotation, manga, gap, true);
 
     QVERIFY(spread.isValid());
     QCOMPARE(spread.gap, gap);
-    QCOMPARE(spaceBetweenPages(spread), gap);
-    QCOMPARE(spread.sizeWithoutGap(), layoutDoublePageSpread(first, second, rotation, manga, 0).size);
+    QCOMPARE(seamPosition(spread), spreadLength(spread) / 2);
     QVERIFY(QRect(QPoint(0, 0), spread.size).contains(spread.firstPageRect));
     QVERIFY(QRect(QPoint(0, 0), spread.size).contains(spread.secondPageRect));
     QVERIFY(!spread.firstPageRect.intersects(spread.secondPageRect));
@@ -139,15 +139,15 @@ void DoublePageSpreadTest::gapSeparatesThePagesOfAnyPair()
 
 void DoublePageSpreadTest::pagesGetTheSameHeight()
 {
-    const auto spread = layoutDoublePageSpread(QSize(1000, 1500), QSize(500, 750), 0, false, 0);
+    const auto spread = layoutDoublePageSpread(QSize(1000, 1500), QSize(500, 750), 0, false, 0, true);
 
     QCOMPARE(spread.size, QSize(2000, 1500));
     QCOMPARE(spread.secondPageRect, QRect(1000, 0, 1000, 1500));
 }
 
-void DoublePageSpreadTest::gapSeparatesThePages()
+void DoublePageSpreadTest::gapIsCenteredOnTheSeam()
 {
-    const auto spread = layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 0, false, 32);
+    const auto spread = layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 0, false, 32, true);
 
     QCOMPARE(spread.size, QSize(2032, 1500));
     QCOMPARE(spread.firstPageRect, QRect(0, 0, 1000, 1500));
@@ -155,7 +155,7 @@ void DoublePageSpreadTest::gapSeparatesThePages()
     QCOMPARE(spread.sizeWithoutGap(), QSize(2000, 1500));
     QVERIFY(!spread.coversImage());
 
-    const auto negativeGap = layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 0, false, -8);
+    const auto negativeGap = layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 0, false, -8, true);
     QCOMPARE(negativeGap.gap, 0);
     QCOMPARE(negativeGap.size, QSize(2000, 1500));
 }
@@ -182,7 +182,7 @@ void DoublePageSpreadTest::readingOrder()
     QFETCH(bool, manga);
     QFETCH(bool, firstPageAtStart);
 
-    const auto spread = layoutDoublePageSpread(QSize(1000, 1000), QSize(1000, 1000), rotation, manga, 0);
+    const auto spread = layoutDoublePageSpread(QSize(1000, 1000), QSize(1000, 1000), rotation, manga, 0, true);
     const bool sideBySide = rotation == 0 || rotation == 180;
 
     QCOMPARE(spread.seamOrientation, sideBySide ? Qt::Vertical : Qt::Horizontal);
@@ -194,19 +194,33 @@ void DoublePageSpreadTest::readingOrder()
 
 void DoublePageSpreadTest::stackedPagesGetTheSameWidth()
 {
-    const auto spread = layoutDoublePageSpread(QSize(1500, 1000), QSize(750, 400), 90, false, 0);
+    const auto spread = layoutDoublePageSpread(QSize(1500, 1000), QSize(750, 400), 90, false, 0, true);
 
     QCOMPARE(spread.seamOrientation, Qt::Horizontal);
-    QCOMPARE(spread.size, QSize(1500, 1800));
+    QCOMPARE(spread.size, QSize(1500, 2000));
     QCOMPARE(spread.firstPageRect, QRect(0, 0, 1500, 1000));
     QCOMPARE(spread.secondPageRect, QRect(0, 1000, 1500, 800));
 }
 
+void DoublePageSpreadTest::packedLayoutKeepsThePreviousOutput()
+{
+    const auto spread = layoutDoublePageSpread(QSize(800, 1500), QSize(1000, 1500), 0, false, 0, false);
+    QCOMPARE(spread.size, QSize(1800, 1500));
+    QCOMPARE(spread.firstPageRect, QRect(0, 0, 800, 1500));
+    QCOMPARE(spread.secondPageRect, QRect(800, 0, 1000, 1500));
+    QVERIFY(spread.coversImage());
+
+    const auto manga = layoutDoublePageSpread(QSize(800, 1500), QSize(1000, 1500), 0, true, 0, false);
+    QCOMPARE(manga.size, QSize(1800, 1500));
+    QCOMPARE(manga.secondPageRect, QRect(0, 0, 1000, 1500));
+    QCOMPARE(manga.firstPageRect, QRect(1000, 0, 800, 1500));
+}
+
 void DoublePageSpreadTest::invalidInput()
 {
-    QVERIFY(!layoutDoublePageSpread(QSize(), QSize(1000, 1500), 0, false, 0).isValid());
-    QVERIFY(!layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 0), 0, false, 0).isValid());
-    QVERIFY(!layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 45, false, 0).isValid());
+    QVERIFY(!layoutDoublePageSpread(QSize(), QSize(1000, 1500), 0, false, 0, true).isValid());
+    QVERIFY(!layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 0), 0, false, 0, true).isValid());
+    QVERIFY(!layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 45, false, 0, true).isValid());
 
     const DoublePageSpread invalid;
     QVERIFY(!invalid.isValid());
@@ -217,7 +231,7 @@ void DoublePageSpreadTest::invalidInput()
 
 void DoublePageSpreadTest::normalizedRect()
 {
-    const auto spread = layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 0, false, 0);
+    const auto spread = layoutDoublePageSpread(QSize(1000, 1500), QSize(1000, 1500), 0, false, 0, true);
 
     QCOMPARE(spread.normalizedRect(spread.firstPageRect), QRectF(0, 0, 0.5, 1));
     QCOMPARE(spread.normalizedRect(spread.secondPageRect), QRectF(0.5, 0, 0.5, 1));

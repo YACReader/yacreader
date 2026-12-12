@@ -10,8 +10,10 @@
 
 // Geometry of the image composed for a double page view.
 //
-// Both pages get the same height (the same width when they are stacked, after a 90 or 270 degrees rotation) and
-// are placed one after the other. A gap can separate them.
+// Both pages get the same height (the same width when they are stacked, after a 90 or 270 degrees rotation).
+// With a centered seam, the seam between the pages is at the center of the image whatever the shapes of the
+// pages, so it stays at the same place on screen when the user turns pages: the narrower page is aligned to
+// the seam and the space at its outer side is left empty. A gap separates the pages, centered on the seam.
 struct DoublePageSpread {
     QSize size;
     // the pages of the view in reading order: the page of the current index and the next one
@@ -33,8 +35,8 @@ struct DoublePageSpread {
 
 // `firstPageSize` and `secondPageSize` are the sizes of the pages as rendered (rotation already applied).
 // `rotation` is 0, 90, 180 or 270, anything else gives an invalid spread. Manga mode puts the first page on the
-// right.
-DoublePageSpread layoutDoublePageSpread(const QSize &firstPageSize, const QSize &secondPageSize, int rotation, bool manga, int gap);
+// right. Without `centerSeam`, the pages are packed one after the other.
+DoublePageSpread layoutDoublePageSpread(const QSize &firstPageSize, const QSize &secondPageSize, int rotation, bool manga, int gap, bool centerSeam);
 
 // The gap, in pixels of the composed image, that is `screenGap` pixels on screen once the spread is scaled to the
 // screen. `spreadSize` is the size of the composed image without any gap. `fitToScreen` gives the on-screen size

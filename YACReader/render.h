@@ -143,9 +143,9 @@ public slots:
     QPixmap *getCurrentPage();
     // The geometry of the image that getCurrentDoublePage composes, invalid when the current view is not shown as a
     // double page. `gap` is in pixels of the composed image.
-    DoublePageSpread currentDoublePageSpread(bool manga, int gap = 0);
+    DoublePageSpread currentDoublePageSpread(bool manga, int gap = 0, bool centerSeam = true);
     // The current view composed in one image, nullptr when it is not shown as a double page.
-    QPixmap *getCurrentDoublePage(bool manga, int gap = 0, DoublePageSpread *spread = nullptr);
+    QPixmap *getCurrentDoublePage(bool manga, int gap = 0, bool centerSeam = true, DoublePageSpread *spread = nullptr);
     bool currentPageIsDoublePage();
     const QImage *bufferedImage(int absolutePageIndex) const;
     void goTo(int index);

@@ -31,7 +31,7 @@ QRectF DoublePageSpread::normalizedRect(const QRect &rect) const
     return QRectF(rect.x() / width, rect.y() / height, rect.width() / width, rect.height() / height);
 }
 
-DoublePageSpread layoutDoublePageSpread(const QSize &firstPageSize, const QSize &secondPageSize, int rotation, bool manga, int gap)
+DoublePageSpread layoutDoublePageSpread(const QSize &firstPageSize, const QSize &secondPageSize, int rotation, bool manga, int gap, bool centerSeam)
 {
     if (firstPageSize.isEmpty() || secondPageSize.isEmpty()) {
         return { };
@@ -62,22 +62,25 @@ DoublePageSpread layoutDoublePageSpread(const QSize &firstPageSize, const QSize 
 
     const int startLength = sideBySide ? start.width() : start.height();
     const int endLength = sideBySide ? end.width() : end.height();
+    const int halfLength = qMax(startLength, endLength);
+    const int startSlot = centerSeam ? halfLength : startLength;
+    const int endSlot = centerSeam ? halfLength : endLength;
 
     DoublePageSpread spread;
     spread.gap = qMax(0, gap);
     spread.seamOrientation = sideBySide ? Qt::Vertical : Qt::Horizontal;
 
-    const int length = startLength + spread.gap + endLength;
+    const int length = startSlot + spread.gap + endSlot;
     QRect startRect;
     QRect endRect;
     if (sideBySide) {
         spread.size = QSize(length, crossLength);
-        startRect = QRect(QPoint(0, 0), start);
-        endRect = QRect(QPoint(startLength + spread.gap, 0), end);
+        startRect = QRect(QPoint(startSlot - startLength, 0), start);
+        endRect = QRect(QPoint(startSlot + spread.gap, 0), end);
     } else {
         spread.size = QSize(crossLength, length);
-        startRect = QRect(QPoint(0, 0), start);
-        endRect = QRect(QPoint(0, startLength + spread.gap), end);
+        startRect = QRect(QPoint(0, startSlot - startLength), start);
+        endRect = QRect(QPoint(0, startSlot + spread.gap), end);
     }
 
     spread.firstPageRect = firstPageAtStart ? startRect : endRect;

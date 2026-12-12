@@ -569,7 +569,7 @@ QPixmap *Viewer::composeCurrentDoublePage()
         return nullptr;
     }
 
-    QPixmap *page = render->getCurrentDoublePage(doubleMangaPage, doublePageGap(spreadWithoutGap), &currentSpread);
+    QPixmap *page = render->getCurrentDoublePage(doubleMangaPage, doublePageGap(spreadWithoutGap), true, &currentSpread);
     if (page != nullptr) {
         currentSpreadIndex = static_cast<int>(render->getIndex());
     }
@@ -1061,8 +1061,8 @@ QPixmap Viewer::pixmap() const
     }
 
     if (currentSpread.isValid() && currentSpreadIndex == static_cast<int>(render->getIndex())) {
-        // the pages without the gap
-        std::unique_ptr<QPixmap> pages(render->getCurrentDoublePage(doubleMangaPage, 0));
+        // the pages without the gap and the space used to keep the seam centered on screen
+        std::unique_ptr<QPixmap> pages(render->getCurrentDoublePage(doubleMangaPage, 0, false));
         if (pages != nullptr && !pages->isNull())
             return *pages;
     }
@@ -1395,7 +1395,7 @@ QImage Viewer::grabMagnifiedRegion(const QPoint &viewerPos, const QSize &glassSi
 
     QImage image = sourceImage.copy(xp, yp, zoomWScaled, zoomHScaled).toImage();
     if (image.hasAlphaChannel()) {
-        // the transparent parts (between the pages of a double page, transparent images) show the background, like in the viewer
+        // the transparent parts (around the pages of a double page, transparent images) show the background, like in the viewer
         QImage opaqueImage(image.size(), QImage::Format_RGB32);
         opaqueImage.fill(bgColor);
         QPainter painter(&opaqueImage);
