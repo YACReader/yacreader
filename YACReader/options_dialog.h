@@ -42,6 +42,8 @@ private:
     QCheckBox *disableShowOnMouseOver;
     QCheckBox *scaleCheckbox;
     QCheckBox *coverSPCheckBox;
+    QCheckBox *doublePageGapCheckBox;
+    YACReaderSpinSliderWidget *doublePageGapWidth;
     QCheckBox *doublePageShadowCheckBox;
 
     QLabel *magGlassSizeLabel;

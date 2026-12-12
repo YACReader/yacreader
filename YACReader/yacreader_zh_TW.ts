@@ -307,32 +307,32 @@
         <translation>停用滑鼠懸停啟動</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="271"/>
+        <location filename="options_dialog.cpp" line="310"/>
         <source>Scaling</source>
         <translation>縮放</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="273"/>
+        <location filename="options_dialog.cpp" line="312"/>
         <source>Scaling method</source>
         <translation>縮放方法</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="275"/>
+        <location filename="options_dialog.cpp" line="314"/>
         <source>Nearest (fast, low quality)</source>
         <translation>最近（快速，低品質）</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="276"/>
+        <location filename="options_dialog.cpp" line="315"/>
         <source>Bilinear</source>
         <translation>Bilinear</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="277"/>
+        <location filename="options_dialog.cpp" line="316"/>
         <source>Lanczos (better quality)</source>
         <translation>Lanczos（品質更好）</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="318"/>
+        <location filename="options_dialog.cpp" line="357"/>
         <source>Restart is needed</source>
         <translation>需要重啟</translation>
     </message>
@@ -502,22 +502,32 @@ If none is active, Escape does nothing.</source>
         <translation>顯示封面為單頁</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="259"/>
+        <location filename="options_dialog.cpp" line="260"/>
+        <source>Space between pages</source>
+        <translation>頁面間距</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="262"/>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="297"/>
         <source>Show book fold shadow</source>
         <translation>顯示書頁折疊陰影</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="278"/>
+        <location filename="options_dialog.cpp" line="317"/>
         <source>Bicubic</source>
         <translation>Bicubic</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="308"/>
+        <location filename="options_dialog.cpp" line="347"/>
         <source>General</source>
         <translation>常規</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="311"/>
+        <location filename="options_dialog.cpp" line="350"/>
         <source>Appearance</source>
         <translation>外觀</translation>
     </message>
@@ -542,22 +552,22 @@ If none is active, Escape does nothing.</source>
         <translation>清空</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="309"/>
+        <location filename="options_dialog.cpp" line="348"/>
         <source>Page Flow</source>
         <translation>頁面流</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="310"/>
+        <location filename="options_dialog.cpp" line="349"/>
         <source>Image adjustment</source>
         <translation>影像調整</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="327"/>
+        <location filename="options_dialog.cpp" line="366"/>
         <source>Options</source>
         <translation>選項</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="343"/>
+        <location filename="options_dialog.cpp" line="382"/>
         <source>Comics directory</source>
         <translation>漫畫目錄</translation>
     </message>
@@ -807,48 +817,48 @@ If none is active, Escape does nothing.</source>
 <context>
     <name>Viewer</name>
     <message>
-        <location filename="viewer.cpp" line="125"/>
-        <location filename="viewer.cpp" line="1822"/>
+        <location filename="viewer.cpp" line="126"/>
+        <location filename="viewer.cpp" line="1884"/>
         <source>Press &apos;O&apos; to open a comic.</source>
         <translation>按下 &apos;O&apos; 以開啟漫畫。</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="372"/>
+        <location filename="viewer.cpp" line="373"/>
         <source>Not found</source>
         <translation>未找到</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="372"/>
+        <location filename="viewer.cpp" line="373"/>
         <source>Comic not found</source>
         <translation>未找到漫畫</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="378"/>
+        <location filename="viewer.cpp" line="379"/>
         <source>Error opening comic</source>
         <translation>開啟漫畫時發生錯誤</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="384"/>
+        <location filename="viewer.cpp" line="385"/>
         <source>CRC Error</source>
         <translation>CRC 校驗失敗</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="1839"/>
+        <location filename="viewer.cpp" line="1901"/>
         <source>Loading... please wait!</source>
         <translation>載入中... 請稍候！</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="1850"/>
+        <location filename="viewer.cpp" line="1912"/>
         <source>Page not available!</source>
         <translation>頁面不可用！</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="2188"/>
+        <location filename="viewer.cpp" line="2250"/>
         <source>Cover!</source>
         <translation>封面！</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="2202"/>
+        <location filename="viewer.cpp" line="2264"/>
         <source>Last page!</source>
         <translation>尾頁！</translation>
     </message>

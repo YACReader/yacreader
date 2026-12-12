@@ -89,11 +89,21 @@ inline bool applyLanguage(const QString &prefix, const QString &languageOverride
     return loaded;
 }
 
+// Many locales write the names of languages in lower case (français, español, português, русский), but the
+// picker lists them as titles. The upper case follows the rules of the language.
+inline QString capitalizedName(const QString &name, const QLocale &locale)
+{
+    if (name.isEmpty() || !name.front().isLower())
+        return name;
+
+    return locale.toUpper(name.left(1)) + name.mid(1);
+}
+
 inline QString languageDisplayName(const QString &languageCode)
 {
     QLocale locale(languageCode);
 
-    QString languageName = locale.nativeLanguageName();
+    QString languageName = capitalizedName(locale.nativeLanguageName(), locale);
     if (languageName.isEmpty())
         languageName = QLocale::languageToString(locale.language());
 
@@ -102,7 +112,7 @@ inline QString languageDisplayName(const QString &languageCode)
 
     QString territoryName;
     if (locale.territory() != QLocale::AnyTerritory)
-        territoryName = locale.nativeTerritoryName();
+        territoryName = capitalizedName(locale.nativeTerritoryName(), locale);
 
     if (!territoryName.isEmpty())
         return QString("%1 (%2)").arg(languageName, territoryName);

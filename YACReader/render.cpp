@@ -518,120 +518,34 @@ bool Render::pageCannotBeRendered(int page) const
     return buffer[index]->isNull() && pageRenders[index] != nullptr && pageRenders[index]->isFinished();
 }
 
-QPixmap *Render::getCurrentDoublePage(qreal *seamRatio, Qt::Orientation *seamOrientation)
+DoublePageSpread Render::currentDoublePageSpread(bool manga, int gap, bool centerSeam)
 {
-    if (currentPageIsDoublePage()) {
-        QPoint leftpage(0, 0);
-        QPoint rightpage(0, 0);
-        QSize leftsize = buffer[currentPageBufferedIndex]->size();
-        QSize rightsize = buffer[currentPageBufferedIndex + 1]->size();
-        int totalWidth, totalHeight;
-        switch (imageRotation) {
-        case 0:
-            totalHeight = qMax(leftsize.rheight(), rightsize.rheight());
-            leftsize.scale(leftsize.rwidth(), totalHeight, Qt::KeepAspectRatioByExpanding);
-            rightsize.scale(rightsize.rwidth(), totalHeight, Qt::KeepAspectRatioByExpanding);
-            totalWidth = leftsize.rwidth() + rightsize.rwidth();
-            rightpage.setX(leftsize.rwidth());
-            break;
-        case 90:
-            totalWidth = qMax(leftsize.rwidth(), rightsize.rwidth());
-            leftsize.scale(totalWidth, leftsize.rheight(), Qt::KeepAspectRatioByExpanding);
-            rightsize.scale(totalWidth, rightsize.rheight(), Qt::KeepAspectRatioByExpanding);
-            totalHeight = leftsize.rheight() + rightsize.rheight();
-            rightpage.setY(leftsize.rheight());
-            break;
-        case 180:
-            totalHeight = qMax(leftsize.rheight(), rightsize.rheight());
-            leftsize.scale(leftsize.rwidth(), totalHeight, Qt::KeepAspectRatioByExpanding);
-            rightsize.scale(rightsize.rwidth(), totalHeight, Qt::KeepAspectRatioByExpanding);
-            totalWidth = leftsize.rwidth() + rightsize.rwidth();
-            leftpage.setX(rightsize.rwidth());
-            break;
-        case 270:
-            totalWidth = qMax(leftsize.rwidth(), rightsize.rwidth());
-            leftsize.scale(totalWidth, leftsize.rheight(), Qt::KeepAspectRatioByExpanding);
-            rightsize.scale(totalWidth, rightsize.rheight(), Qt::KeepAspectRatioByExpanding);
-            totalHeight = leftsize.rheight() + rightsize.rheight();
-            leftpage.setY(rightsize.rheight());
-            break;
-        default:
-            return nullptr;
-        }
-        auto page = new QPixmap(totalWidth, totalHeight);
-        QPainter painter(page);
-        painter.drawImage(QRect(leftpage, leftsize), *buffer[currentPageBufferedIndex]);
-        painter.drawImage(QRect(rightpage, rightsize), *buffer[currentPageBufferedIndex + 1]);
-        const bool verticalSeam = imageRotation == 0 || imageRotation == 180;
-        if (seamRatio != nullptr) {
-            const int seamPosition = verticalSeam ? qMax(leftpage.x(), rightpage.x()) : qMax(leftpage.y(), rightpage.y());
-            *seamRatio = static_cast<qreal>(seamPosition) / (verticalSeam ? totalWidth : totalHeight);
-        }
-        if (seamOrientation != nullptr) {
-            *seamOrientation = verticalSeam ? Qt::Vertical : Qt::Horizontal;
-        }
-        return page;
-    } else {
-        return nullptr;
+    if (!currentPageIsDoublePage()) {
+        return { };
     }
+    return layoutDoublePageSpread(buffer[currentPageBufferedIndex]->size(), buffer[currentPageBufferedIndex + 1]->size(),
+                                  imageRotation, manga, gap, centerSeam);
 }
 
-QPixmap *Render::getCurrentDoubleMangaPage(qreal *seamRatio, Qt::Orientation *seamOrientation)
+QPixmap *Render::getCurrentDoublePage(bool manga, int gap, bool centerSeam, DoublePageSpread *spread)
 {
-    if (currentPageIsDoublePage()) {
-        QPoint leftpage(0, 0);
-        QPoint rightpage(0, 0);
-        QSize leftsize = buffer[currentPageBufferedIndex + 1]->size();
-        QSize rightsize = buffer[currentPageBufferedIndex]->size();
-        int totalWidth, totalHeight;
-        switch (imageRotation) {
-        case 0:
-            totalHeight = qMax(leftsize.rheight(), rightsize.rheight());
-            leftsize.scale(leftsize.rwidth(), totalHeight, Qt::KeepAspectRatioByExpanding);
-            rightsize.scale(rightsize.rwidth(), totalHeight, Qt::KeepAspectRatioByExpanding);
-            totalWidth = leftsize.rwidth() + rightsize.rwidth();
-            rightpage.setX(leftsize.rwidth());
-            break;
-        case 90:
-            totalWidth = qMax(leftsize.rwidth(), rightsize.rwidth());
-            leftsize.scale(totalWidth, leftsize.rheight(), Qt::KeepAspectRatioByExpanding);
-            rightsize.scale(totalWidth, rightsize.rheight(), Qt::KeepAspectRatioByExpanding);
-            totalHeight = leftsize.rheight() + rightsize.rheight();
-            rightpage.setY(leftsize.rheight());
-            break;
-        case 180:
-            totalHeight = qMax(leftsize.rheight(), rightsize.rheight());
-            leftsize.scale(leftsize.rwidth(), totalHeight, Qt::KeepAspectRatioByExpanding);
-            rightsize.scale(rightsize.rwidth(), totalHeight, Qt::KeepAspectRatioByExpanding);
-            totalWidth = leftsize.rwidth() + rightsize.rwidth();
-            leftpage.setX(rightsize.rwidth());
-            break;
-        case 270:
-            totalWidth = qMax(leftsize.rwidth(), rightsize.rwidth());
-            leftsize.scale(totalWidth, leftsize.rheight(), Qt::KeepAspectRatioByExpanding);
-            rightsize.scale(totalWidth, rightsize.rheight(), Qt::KeepAspectRatioByExpanding);
-            totalHeight = leftsize.rheight() + rightsize.rheight();
-            leftpage.setY(rightsize.rheight());
-            break;
-        default:
-            return nullptr;
-        }
-        auto page = new QPixmap(totalWidth, totalHeight);
-        QPainter painter(page);
-        painter.drawImage(QRect(rightpage, rightsize), *buffer[currentPageBufferedIndex]);
-        painter.drawImage(QRect(leftpage, leftsize), *buffer[currentPageBufferedIndex + 1]);
-        const bool verticalSeam = imageRotation == 0 || imageRotation == 180;
-        if (seamRatio != nullptr) {
-            const int seamPosition = verticalSeam ? qMax(leftpage.x(), rightpage.x()) : qMax(leftpage.y(), rightpage.y());
-            *seamRatio = static_cast<qreal>(seamPosition) / (verticalSeam ? totalWidth : totalHeight);
-        }
-        if (seamOrientation != nullptr) {
-            *seamOrientation = verticalSeam ? Qt::Vertical : Qt::Horizontal;
-        }
-        return page;
-    } else {
+    const DoublePageSpread layout = currentDoublePageSpread(manga, gap, centerSeam);
+    if (!layout.isValid()) {
         return nullptr;
     }
+
+    auto page = new QPixmap(layout.size);
+    // the gap and the space next to a narrower page show the background of the viewer
+    if (!layout.coversImage()) {
+        page->fill(Qt::transparent);
+    }
+    QPainter painter(page);
+    painter.drawImage(layout.firstPageRect, *buffer[currentPageBufferedIndex]);
+    painter.drawImage(layout.secondPageRect, *buffer[currentPageBufferedIndex + 1]);
+    if (spread != nullptr) {
+        *spread = layout;
+    }
+    return page;
 }
 
 const QImage *Render::bufferedImage(int absolutePageIndex) const

@@ -10,22 +10,21 @@ ComicPageLabel::ComicPageLabel(QWidget *parent)
 {
 }
 
-void ComicPageLabel::setBookFoldShadow(bool enabled, qreal seamRatio, Qt::Orientation seamOrientation)
+void ComicPageLabel::setBookFoldShadow(bool enabled, const DoublePageSpread &spread)
 {
     foldShadowEnabled = enabled;
-    foldSeamRatio = seamRatio;
-    foldSeamOrientation = seamOrientation;
+    foldSpread = spread;
     update();
 }
 
 void ComicPageLabel::paintEvent(QPaintEvent *event)
 {
     QLabel::paintEvent(event);
-    if (!foldShadowEnabled || pixmap().isNull()) {
+    if (!foldShadowEnabled || !foldSpread.isValid() || pixmap().isNull()) {
         return;
     }
 
     QPainter painter(this);
     painter.setClipRegion(event->region());
-    drawBookFoldShadow(painter, contentsRect(), foldSeamRatio, foldSeamOrientation);
+    drawBookFoldShadow(painter, contentsRect(), foldSpread);
 }

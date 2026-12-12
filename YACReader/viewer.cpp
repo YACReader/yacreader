@@ -27,6 +27,7 @@
 #include <QWindow>
 
 #include <cmath>
+#include <memory>
 
 #ifdef Q_OS_MACOS
 #include <ApplicationServices/ApplicationServices.h>
@@ -487,14 +488,10 @@ void Viewer::updatePage()
     setActiveWidget(content);
 
     QPixmap *previousPage = currentPage;
-    currentPageHasDoublePageSeam = false;
+    currentSpread = { };
+    currentSpreadIndex = -1;
     if (doublePage) {
-        if (!doubleMangaPage)
-            currentPage = render->getCurrentDoublePage(&doublePageSeamRatio, &doublePageSeamOrientation);
-        else {
-            currentPage = render->getCurrentDoubleMangaPage(&doublePageSeamRatio, &doublePageSeamOrientation);
-        }
-        currentPageHasDoublePageSeam = currentPage != nullptr;
+        currentPage = composeCurrentDoublePage();
         if (currentPage == nullptr) {
             currentPage = render->getCurrentPage();
         }
@@ -524,36 +521,86 @@ void Viewer::updatePage()
     }
 }
 
+QSize Viewer::fitImageSize(const QSize &imageSize) const
+{
+    QSize pagefit = imageSize;
+    bool stretchImages = Configuration::getConfiguration().getEnlargeImages();
+    YACReader::FitMode fitmode = Configuration::getConfiguration().getFitMode();
+    switch (fitmode) {
+    case YACReader::FitMode::FullRes:
+        break;
+    case YACReader::FitMode::ToWidth:
+        if (!stretchImages && width() > pagefit.width()) {
+            break;
+        }
+        pagefit.scale(width(), 0, Qt::KeepAspectRatioByExpanding);
+        break;
+    case YACReader::FitMode::ToHeight:
+        if (!stretchImages && height() > pagefit.height()) {
+            break;
+        }
+        pagefit.scale(0, height(), Qt::KeepAspectRatioByExpanding);
+        break;
+        // if everything fails showing the full page is a good idea
+    case YACReader::FitMode::FullPage:
+    default:
+        pagefit.scale(size(), Qt::KeepAspectRatio);
+        break;
+    }
+    return pagefit;
+}
+
+int Viewer::doublePageGap(const DoublePageSpread &spread) const
+{
+    auto &configuration = Configuration::getConfiguration();
+    if (!spread.isValid() || !configuration.getDoublePageGap()) {
+        return 0;
+    }
+
+    // The width is in screen pixels at the size of the fit mode, the zoom scales it with the pages.
+    return doublePageImageGap(spread.sizeWithoutGap(), spread.seamOrientation, configuration.getDoublePageGapWidth(), size(),
+                              [this](const QSize &imageSize) { return fitImageSize(imageSize); });
+}
+
+QPixmap *Viewer::composeCurrentDoublePage()
+{
+    const DoublePageSpread spreadWithoutGap = render->currentDoublePageSpread(doubleMangaPage);
+    if (!spreadWithoutGap.isValid()) {
+        return nullptr;
+    }
+
+    QPixmap *page = render->getCurrentDoublePage(doubleMangaPage, doublePageGap(spreadWithoutGap), true, &currentSpread);
+    if (page != nullptr) {
+        currentSpreadIndex = static_cast<int>(render->getIndex());
+    }
+    return page;
+}
+
+void Viewer::updateDoublePageGap()
+{
+    // only for the view currentPage shows: the render may have moved to a view that is not displayed yet
+    if (continuousScroll || !doublePage || !currentSpread.isValid() || currentSpreadIndex != static_cast<int>(render->getIndex())) {
+        return;
+    }
+    if (doublePageGap(currentSpread) == currentSpread.gap) {
+        return;
+    }
+
+    QPixmap *page = composeCurrentDoublePage();
+    if (page != nullptr) {
+        delete currentPage;
+        currentPage = page;
+    }
+}
+
 void Viewer::updateContentSize()
 {
     cancelZoomPreview();
+    updateDoublePageGap();
 
     // there is an image to resize
     if (currentPage != nullptr && !currentPage->isNull()) {
-        QSize pagefit = currentPage->size();
-        bool stretchImages = Configuration::getConfiguration().getEnlargeImages();
-        YACReader::FitMode fitmode = Configuration::getConfiguration().getFitMode();
-        switch (fitmode) {
-        case YACReader::FitMode::FullRes:
-            break;
-        case YACReader::FitMode::ToWidth:
-            if (!stretchImages && width() > pagefit.width()) {
-                break;
-            }
-            pagefit.scale(width(), 0, Qt::KeepAspectRatioByExpanding);
-            break;
-        case YACReader::FitMode::ToHeight:
-            if (!stretchImages && height() > pagefit.height()) {
-                break;
-            }
-            pagefit.scale(0, height(), Qt::KeepAspectRatioByExpanding);
-            break;
-            // if everything fails showing the full page is a good idea
-        case YACReader::FitMode::FullPage:
-        default:
-            pagefit.scale(size(), Qt::KeepAspectRatio);
-            break;
-        }
+        QSize pagefit = fitImageSize(currentPage->size());
 
         if (zoom != 100) {
             pagefit.scale(floor(pagefit.width() * zoom / 100.0f), 0, Qt::KeepAspectRatioByExpanding);
@@ -569,8 +616,7 @@ void Viewer::updateContentSize()
                                    Configuration::getConfiguration().getScalingMethod());
         page.setDevicePixelRatio(dpr);
         content->setPixmap(page);
-        content->setBookFoldShadow(currentPageHasDoublePageSeam && Configuration::getConfiguration().getDoublePageShadow(),
-                                   doublePageSeamRatio, doublePageSeamOrientation);
+        content->setBookFoldShadow(currentSpread.isValid() && Configuration::getConfiguration().getDoublePageShadow(), currentSpread);
 
         emit backgroundChanges();
     }
@@ -1014,6 +1060,13 @@ QPixmap Viewer::pixmap() const
         return img && !img->isNull() ? QPixmap::fromImage(*img) : QPixmap();
     }
 
+    if (currentSpread.isValid() && currentSpreadIndex == static_cast<int>(render->getIndex())) {
+        // the pages without the gap and the space used to keep the seam centered on screen
+        std::unique_ptr<QPixmap> pages(render->getCurrentDoublePage(doubleMangaPage, 0, false));
+        if (pages != nullptr && !pages->isNull())
+            return *pages;
+    }
+
     if (currentPage != nullptr && !currentPage->isNull())
         return *currentPage;
 
@@ -1290,14 +1343,14 @@ QImage Viewer::grabMagnifiedRegion(const QPoint &viewerPos, const QSize &glassSi
     // Keep the unclipped crop origin so the fold also aligns in padded edge crops.
     const QPoint cropOrigin(xp, yp);
     const auto addFoldShadow = [&](QImage &image) {
-        if (!currentPageHasDoublePageSeam || !Configuration::getConfiguration().getDoublePageShadow()) {
+        if (!currentSpread.isValid() || !Configuration::getConfiguration().getDoublePageShadow()) {
             return;
         }
         QPainter painter(&image);
         painter.setClipRect(image.rect());
         painter.translate(-cropOrigin.x(), -cropOrigin.y());
         painter.scale(wFactor, hFactor);
-        drawBookFoldShadow(painter, QRectF(QPointF(0, 0), content->size()), doublePageSeamRatio, doublePageSeamOrientation);
+        drawBookFoldShadow(painter, QRectF(QPointF(0, 0), content->size()), currentSpread);
     };
 
     int xOffset = 0, yOffset = 0;
@@ -1341,6 +1394,15 @@ QImage Viewer::grabMagnifiedRegion(const QPoint &viewerPos, const QSize &glassSi
     }
 
     QImage image = sourceImage.copy(xp, yp, zoomWScaled, zoomHScaled).toImage();
+    if (image.hasAlphaChannel()) {
+        // the transparent parts (around the pages of a double page, transparent images) show the background, like in the viewer
+        QImage opaqueImage(image.size(), QImage::Format_RGB32);
+        opaqueImage.fill(bgColor);
+        QPainter painter(&opaqueImage);
+        painter.drawImage(0, 0, image);
+        painter.end();
+        image = opaqueImage;
+    }
     addFoldShadow(image);
     return image;
 }

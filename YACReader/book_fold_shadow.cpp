@@ -1,22 +1,31 @@
 #include "book_fold_shadow.h"
 
+#include "double_page_spread.h"
+
 #include <QLinearGradient>
 #include <QPainter>
 
-void drawBookFoldShadow(QPainter &painter, const QRectF &pageRect, qreal seamRatio, Qt::Orientation seamOrientation)
+namespace {
+
+QRectF mapToSpreadRect(const QRectF &normalized, const QRectF &spreadRect)
 {
-    const bool verticalSeam = seamOrientation == Qt::Vertical;
-    const qreal axisLength = verticalSeam ? pageRect.width() : pageRect.height();
-    const qreal seamOffset = axisLength * seamRatio;
-    const qreal radius = qMin(qreal(36), qMin(seamOffset, axisLength - seamOffset));
-    if (radius <= 0 || pageRect.isEmpty()) {
+    return QRectF(spreadRect.left() + normalized.left() * spreadRect.width(),
+                  spreadRect.top() + normalized.top() * spreadRect.height(),
+                  normalized.width() * spreadRect.width(),
+                  normalized.height() * spreadRect.height());
+}
+
+// The fold shadow centered on `seamPosition`, limited to `pageRect`: a page at the start of the spread gets the
+// first half of the gradient, a page at the end gets the second half.
+void drawFoldShadowOnPage(QPainter &painter, const QRectF &pageRect, qreal seamPosition, qreal radius, bool verticalSeam)
+{
+    const QRectF shadowRect = (verticalSeam
+                                       ? QRectF(seamPosition - radius, pageRect.top(), radius * 2, pageRect.height())
+                                       : QRectF(pageRect.left(), seamPosition - radius, pageRect.width(), radius * 2))
+                                      .intersected(pageRect);
+    if (shadowRect.isEmpty()) {
         return;
     }
-
-    const qreal seamPosition = (verticalSeam ? pageRect.left() : pageRect.top()) + seamOffset;
-    const QRectF shadowRect = verticalSeam
-            ? QRectF(seamPosition - radius, pageRect.top(), radius * 2, pageRect.height())
-            : QRectF(pageRect.left(), seamPosition - radius, pageRect.width(), radius * 2);
     // Skip gradient setup when the exposed viewport or magnifier misses the fold.
     if (painter.hasClipping() && !painter.clipBoundingRect().intersects(shadowRect)) {
         return;
@@ -37,12 +46,43 @@ void drawBookFoldShadow(QPainter &painter, const QRectF &pageRect, qreal seamRat
     gradient.setColorAt(0.68, QColor(0, 0, 0, 18));
     gradient.setColorAt(1.0, QColor(0, 0, 0, 0));
 
-    painter.save();
-    painter.setClipRect(pageRect, Qt::IntersectClip);
     painter.fillRect(shadowRect, gradient);
-    const QRectF creaseRect = verticalSeam
-            ? QRectF(seamPosition - 0.5, pageRect.top(), 1, pageRect.height())
-            : QRectF(pageRect.left(), seamPosition - 0.5, pageRect.width(), 1);
-    painter.fillRect(creaseRect, QColor(0, 0, 0, 145));
+}
+
+} // namespace
+
+void drawBookFoldShadow(QPainter &painter, const QRectF &spreadRect, const DoublePageSpread &spread)
+{
+    if (!spread.isValid() || spreadRect.isEmpty()) {
+        return;
+    }
+
+    const bool verticalSeam = spread.seamOrientation == Qt::Vertical;
+    const QRectF firstPage = mapToSpreadRect(spread.normalizedRect(spread.firstPageRect), spreadRect);
+    const QRectF secondPage = mapToSpreadRect(spread.normalizedRect(spread.secondPageRect), spreadRect);
+    const bool firstPageAtStart = verticalSeam ? firstPage.left() <= secondPage.left() : firstPage.top() <= secondPage.top();
+    const QRectF &startPage = firstPageAtStart ? firstPage : secondPage;
+    const QRectF &endPage = firstPageAtStart ? secondPage : firstPage;
+
+    const qreal startLength = verticalSeam ? startPage.width() : startPage.height();
+    const qreal endLength = verticalSeam ? endPage.width() : endPage.height();
+    const qreal radius = qMin(qreal(36), qMin(startLength, endLength));
+    if (radius <= 0) {
+        return;
+    }
+
+    // the inner edges of the pages, they are the same edge when there is no gap
+    const qreal startEdge = verticalSeam ? startPage.right() : startPage.bottom();
+    const qreal endEdge = verticalSeam ? endPage.left() : endPage.top();
+
+    painter.save();
+    drawFoldShadowOnPage(painter, startPage, startEdge, radius, verticalSeam);
+    drawFoldShadowOnPage(painter, endPage, endEdge, radius, verticalSeam);
+    if (spread.gap == 0) {
+        const QRectF creaseRect = verticalSeam
+                ? QRectF(startEdge - 0.5, spreadRect.top(), 1, spreadRect.height())
+                : QRectF(spreadRect.left(), startEdge - 0.5, spreadRect.width(), 1);
+        painter.fillRect(creaseRect.intersected(startPage.united(endPage)), QColor(0, 0, 0, 145));
+    }
     painter.restore();
 }

@@ -75,6 +75,16 @@ void YACReaderSpinSliderWidget::setText(const QString &text)
     label->setText(text);
 }
 
+void YACReaderSpinSliderWidget::setSuffix(const QString &suffix)
+{
+    spinBox->setSuffix(suffix);
+}
+
+void YACReaderSpinSliderWidget::setKeyboardTracking(bool b)
+{
+    spinBox->setKeyboardTracking(b);
+}
+
 int YACReaderSpinSliderWidget::getValue()
 {
     return spinBox->value();
