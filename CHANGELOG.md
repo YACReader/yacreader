@@ -8,6 +8,7 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 
 * Show the full title of the comic in the window title: series, volume, number and title.
 * Fixed some themes issues.
+* Add "Space between pages" to the double page options, to separate the pages by a number of screen pixels. The book fold shadow follows the pages.
 
 ### YACReaderLibrary
 

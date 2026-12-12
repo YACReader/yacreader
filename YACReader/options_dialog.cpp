@@ -256,6 +256,44 @@ OptionsDialog::OptionsDialog(QWidget *parent)
                 settings->setValue(COVER_IS_SP, checked);
                 emit changedImageOptions();
             });
+    // The space between pages is in screen pixels and only applies to the views shown as a double page.
+    doublePageGapCheckBox = new QCheckBox(tr("Space between pages"));
+    doublePageGapWidth = new YACReaderSpinSliderWidget(this, true);
+    doublePageGapWidth->setText(tr("Size"));
+    doublePageGapWidth->setSuffix(QStringLiteral(" px"));
+    doublePageGapWidth->setRange(DoublePageGapWidthMin, DoublePageGapWidthMax, DoublePageGapWidthStep);
+    doublePageGapWidth->setTracking(false);
+    // a typed value is only applied (and rounded to a valid width) once it is complete
+    doublePageGapWidth->setKeyboardTracking(false);
+    // same row height as the check boxes of the group
+    auto gapWidthMargins = doublePageGapWidth->layout()->contentsMargins();
+    gapWidthMargins.setTop(0);
+    gapWidthMargins.setBottom(0);
+    doublePageGapWidth->layout()->setContentsMargins(gapWidthMargins);
+    connect(doublePageGapCheckBox, &QCheckBox::toggled, doublePageGapWidth, &QWidget::setEnabled);
+    connect(doublePageGapCheckBox, &QCheckBox::clicked, this,
+            [this](bool checked) {
+                Configuration::getConfiguration().setDoublePageGap(checked);
+                emit changedImageOptions();
+            });
+    connect(doublePageGapWidth, &YACReaderSpinSliderWidget::valueChanged, this,
+            [this](int value) {
+                // the slider and the spin box accept any value in range, the gap is split evenly around the seam
+                const int width = normalizedDoublePageGapWidth(value);
+                if (width != value) {
+                    QSignalBlocker blocker(doublePageGapWidth);
+                    doublePageGapWidth->setValue(width);
+                }
+                if (width == Configuration::getConfiguration().getDoublePageGapWidth()) {
+                    return;
+                }
+                Configuration::getConfiguration().setDoublePageGapWidth(width);
+                emit changedImageOptions();
+            });
+    auto doublePageGapLayout = new QHBoxLayout();
+    doublePageGapLayout->addWidget(doublePageGapCheckBox);
+    doublePageGapLayout->addWidget(doublePageGapWidth, 1);
+
     doublePageShadowCheckBox = new QCheckBox(tr("Show book fold shadow"));
     connect(doublePageShadowCheckBox, &QCheckBox::clicked, doublePageShadowCheckBox,
             [this](bool checked) {
@@ -264,6 +302,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
             });
 
     doublePageBoxLayout->addWidget(coverSPCheckBox);
+    doublePageBoxLayout->addLayout(doublePageGapLayout);
     doublePageBoxLayout->addWidget(doublePageShadowCheckBox);
     doublePageBox->setLayout(doublePageBoxLayout);
     layoutImageV->addWidget(doublePageBox);
@@ -447,6 +486,12 @@ void OptionsDialog::restoreOptions(QSettings *settings)
 
     scaleCheckbox->setChecked(settings->value(ENLARGE_IMAGES, true).toBool());
     coverSPCheckBox->setChecked(settings->value(COVER_IS_SP, true).toBool());
+    doublePageGapCheckBox->setChecked(Configuration::getConfiguration().getDoublePageGap());
+    {
+        QSignalBlocker blocker(doublePageGapWidth);
+        doublePageGapWidth->setValue(Configuration::getConfiguration().getDoublePageGapWidth());
+    }
+    doublePageGapWidth->setEnabled(doublePageGapCheckBox->isChecked());
     doublePageShadowCheckBox->setChecked(Configuration::getConfiguration().getDoublePageShadow());
 
     doNotTurnPageOnScroll->setChecked(settings->value(DO_NOT_TURN_PAGE_ON_SCROLL, false).toBool());

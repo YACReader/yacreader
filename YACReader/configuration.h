@@ -26,6 +26,19 @@ enum FitMode {
     FullPage = 0x04
 };
 
+// The width of the gap between the pages of a double page view, in screen pixels.
+constexpr int DoublePageGapWidthMin = 2;
+constexpr int DoublePageGapWidthMax = 128;
+constexpr int DoublePageGapWidthStep = 2;
+constexpr int DoublePageGapWidthDefault = 16;
+
+// The nearest valid width: in range and a multiple of the step, so the gap is split evenly around the seam.
+inline int normalizedDoublePageGapWidth(int width)
+{
+    const int stepped = ((width + DoublePageGapWidthStep / 2) / DoublePageGapWidthStep) * DoublePageGapWidthStep;
+    return qBound(DoublePageGapWidthMin, stepped, DoublePageGapWidthMax);
+}
+
 enum MouseMode {
     Normal,
     LeftRightNavigation,
@@ -94,6 +107,10 @@ public:
     void setDoubleMangaPage(bool b) { settings->setValue(DOUBLE_MANGA_PAGE, b); }
     bool getDoublePageShadow() { return settings->value(DOUBLE_PAGE_SHADOW, false).toBool(); }
     void setDoublePageShadow(bool b) { settings->setValue(DOUBLE_PAGE_SHADOW, b); }
+    bool getDoublePageGap() { return settings->value(DOUBLE_PAGE_GAP, false).toBool(); }
+    void setDoublePageGap(bool b) { settings->setValue(DOUBLE_PAGE_GAP, b); }
+    int getDoublePageGapWidth() { return normalizedDoublePageGapWidth(settings->value(DOUBLE_PAGE_GAP_WIDTH, DoublePageGapWidthDefault).toInt()); }
+    void setDoublePageGapWidth(int width) { settings->setValue(DOUBLE_PAGE_GAP_WIDTH, normalizedDoublePageGapWidth(width)); }
     bool getContinuousScroll() { return settings->value(CONTINUOUS_SCROLL, false).toBool(); }
     void setContinuousScroll(bool b) { settings->setValue(CONTINUOUS_SCROLL, b); }
     bool getEnlargeImages() { return settings->value(ENLARGE_IMAGES, true).toBool(); }
