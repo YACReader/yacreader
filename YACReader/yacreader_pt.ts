@@ -287,12 +287,12 @@
         <translation>Tamanho de &quot;Ir para Comic Flow&quot;</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="311"/>
+        <location filename="options_dialog.cpp" line="350"/>
         <source>Appearance</source>
         <translation>Aparência</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="327"/>
+        <location filename="options_dialog.cpp" line="366"/>
         <source>Options</source>
         <translation>Opções</translation>
     </message>
@@ -317,12 +317,12 @@
         <translation>Limpar</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="343"/>
+        <location filename="options_dialog.cpp" line="382"/>
         <source>Comics directory</source>
         <translation>Pasta de quadrinhos</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="318"/>
+        <location filename="options_dialog.cpp" line="357"/>
         <source>Restart is needed</source>
         <translation>É necessário reiniciar</translation>
     </message>
@@ -512,52 +512,62 @@ Se nenhum estiver ativo, a tecla Escape não faz nada.</translation>
         <translation>Mostrar capas como página única</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="259"/>
+        <location filename="options_dialog.cpp" line="260"/>
+        <source>Space between pages</source>
+        <translation>Espaço entre páginas</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="262"/>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="297"/>
         <source>Show book fold shadow</source>
         <translation>Mostrar sombra na dobra do livro</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="271"/>
+        <location filename="options_dialog.cpp" line="310"/>
         <source>Scaling</source>
         <translation>Dimensionamento</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="273"/>
+        <location filename="options_dialog.cpp" line="312"/>
         <source>Scaling method</source>
         <translation>Método de dimensionamento</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="275"/>
+        <location filename="options_dialog.cpp" line="314"/>
         <source>Nearest (fast, low quality)</source>
         <translation>Mais próximo (rápido, baixa qualidade)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="276"/>
+        <location filename="options_dialog.cpp" line="315"/>
         <source>Bilinear</source>
         <translation>Bilinear</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="277"/>
+        <location filename="options_dialog.cpp" line="316"/>
         <source>Lanczos (better quality)</source>
         <translation>Lanczos (melhor qualidade)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="278"/>
+        <location filename="options_dialog.cpp" line="317"/>
         <source>Bicubic</source>
         <translation>Bicúbico</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="308"/>
+        <location filename="options_dialog.cpp" line="347"/>
         <source>General</source>
         <translation>Geral</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="309"/>
+        <location filename="options_dialog.cpp" line="348"/>
         <source>Page Flow</source>
         <translation>Fluxo de página</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="310"/>
+        <location filename="options_dialog.cpp" line="349"/>
         <source>Image adjustment</source>
         <translation>Ajuste de imagem</translation>
     </message>
@@ -808,48 +818,48 @@ Se nenhum estiver ativo, a tecla Escape não faz nada.</translation>
 <context>
     <name>Viewer</name>
     <message>
-        <location filename="viewer.cpp" line="125"/>
-        <location filename="viewer.cpp" line="1822"/>
+        <location filename="viewer.cpp" line="126"/>
+        <location filename="viewer.cpp" line="1884"/>
         <source>Press &apos;O&apos; to open a comic.</source>
         <translation>Pressione &apos;O&apos; para abrir um quadrinho.</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="1839"/>
+        <location filename="viewer.cpp" line="1901"/>
         <source>Loading... please wait!</source>
         <translation>Carregando... por favor, aguarde!</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="372"/>
+        <location filename="viewer.cpp" line="373"/>
         <source>Not found</source>
         <translation>Não encontrado</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="372"/>
+        <location filename="viewer.cpp" line="373"/>
         <source>Comic not found</source>
         <translation>Quadrinho não encontrado</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="378"/>
+        <location filename="viewer.cpp" line="379"/>
         <source>Error opening comic</source>
         <translation>Erro ao abrir quadrinho</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="384"/>
+        <location filename="viewer.cpp" line="385"/>
         <source>CRC Error</source>
         <translation>Erro CRC</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="1850"/>
+        <location filename="viewer.cpp" line="1912"/>
         <source>Page not available!</source>
         <translation>Página não disponível!</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="2188"/>
+        <location filename="viewer.cpp" line="2250"/>
         <source>Cover!</source>
         <translation>Capa!</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="2202"/>
+        <location filename="viewer.cpp" line="2264"/>
         <source>Last page!</source>
         <translation>Última página!</translation>
     </message>

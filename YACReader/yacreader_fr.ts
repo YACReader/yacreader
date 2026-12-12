@@ -292,7 +292,7 @@
         <translation>Chemin de mes bandes dessinées</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="310"/>
+        <location filename="options_dialog.cpp" line="349"/>
         <source>Image adjustment</source>
         <translation>Ajustement de l&apos;image</translation>
     </message>
@@ -317,12 +317,12 @@
         <translation>Contraste</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="311"/>
+        <location filename="options_dialog.cpp" line="350"/>
         <source>Appearance</source>
         <translation>Apparence</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="327"/>
+        <location filename="options_dialog.cpp" line="366"/>
         <source>Options</source>
         <translation>Options</translation>
     </message>
@@ -347,7 +347,7 @@
         <translation>Effacer</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="343"/>
+        <location filename="options_dialog.cpp" line="382"/>
         <source>Comics directory</source>
         <translation>Dossier des bandes dessinées</translation>
     </message>
@@ -487,47 +487,57 @@ Si aucun n&apos;est actif, la touche Échap ne fait rien.</translation>
         <translation>Désactiver l&apos;activation au survol de la souris</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="259"/>
+        <location filename="options_dialog.cpp" line="260"/>
+        <source>Space between pages</source>
+        <translation>Espace entre les pages</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="262"/>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="297"/>
         <source>Show book fold shadow</source>
         <translation>Afficher l&apos;ombre du pli du livre</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="271"/>
+        <location filename="options_dialog.cpp" line="310"/>
         <source>Scaling</source>
         <translation>Mise à l&apos;échelle</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="273"/>
+        <location filename="options_dialog.cpp" line="312"/>
         <source>Scaling method</source>
         <translation>Méthode de mise à l&apos;échelle</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="275"/>
+        <location filename="options_dialog.cpp" line="314"/>
         <source>Nearest (fast, low quality)</source>
         <translation>Le plus proche (rapide, mauvaise qualité)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="276"/>
+        <location filename="options_dialog.cpp" line="315"/>
         <source>Bilinear</source>
         <translation>Bilinéaire</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="277"/>
+        <location filename="options_dialog.cpp" line="316"/>
         <source>Lanczos (better quality)</source>
         <translation>Lanczos (meilleure qualité)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="278"/>
+        <location filename="options_dialog.cpp" line="317"/>
         <source>Bicubic</source>
         <translation>Bicubique</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="309"/>
+        <location filename="options_dialog.cpp" line="348"/>
         <source>Page Flow</source>
         <translation>Flux des pages</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="308"/>
+        <location filename="options_dialog.cpp" line="347"/>
         <source>General</source>
         <translation>Général</translation>
     </message>
@@ -537,7 +547,7 @@ Si aucun n&apos;est actif, la touche Échap ne fait rien.</translation>
         <translation>Luminosité</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="318"/>
+        <location filename="options_dialog.cpp" line="357"/>
         <source>Restart is needed</source>
         <translation>Redémarrage nécessaire</translation>
     </message>
@@ -808,48 +818,48 @@ Si aucun n&apos;est actif, la touche Échap ne fait rien.</translation>
 <context>
     <name>Viewer</name>
     <message>
-        <location filename="viewer.cpp" line="1850"/>
+        <location filename="viewer.cpp" line="1912"/>
         <source>Page not available!</source>
         <translation>Page non disponible&#xa0;!</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="125"/>
-        <location filename="viewer.cpp" line="1822"/>
+        <location filename="viewer.cpp" line="126"/>
+        <location filename="viewer.cpp" line="1884"/>
         <source>Press &apos;O&apos; to open a comic.</source>
         <translation>Appuyez sur «&#xa0;O&#xa0;» pour ouvrir une bande dessinée.</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="378"/>
+        <location filename="viewer.cpp" line="379"/>
         <source>Error opening comic</source>
         <translation>Erreur d&apos;ouverture de la bande dessinée</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="2188"/>
+        <location filename="viewer.cpp" line="2250"/>
         <source>Cover!</source>
         <translation>Couverture&#xa0;!</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="384"/>
+        <location filename="viewer.cpp" line="385"/>
         <source>CRC Error</source>
         <translation>Erreur CRC</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="372"/>
+        <location filename="viewer.cpp" line="373"/>
         <source>Comic not found</source>
         <translation>Bande dessinée introuvable</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="372"/>
+        <location filename="viewer.cpp" line="373"/>
         <source>Not found</source>
         <translation>Introuvable</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="2202"/>
+        <location filename="viewer.cpp" line="2264"/>
         <source>Last page!</source>
         <translation>Dernière page&#xa0;!</translation>
     </message>
     <message>
-        <location filename="viewer.cpp" line="1839"/>
+        <location filename="viewer.cpp" line="1901"/>
         <source>Loading... please wait!</source>
         <translation>Chargement... Veuillez patienter&#xa0;!</translation>
     </message>

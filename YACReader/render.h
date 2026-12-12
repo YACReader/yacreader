@@ -3,6 +3,7 @@
 
 #include "comic.h"
 #include "double_page_layout.h"
+#include "double_page_spread.h"
 
 #include <QByteArray>
 #include <QImage>
@@ -140,8 +141,11 @@ public:
 public slots:
     void render();
     QPixmap *getCurrentPage();
-    QPixmap *getCurrentDoublePage(qreal *seamRatio = nullptr, Qt::Orientation *seamOrientation = nullptr);
-    QPixmap *getCurrentDoubleMangaPage(qreal *seamRatio = nullptr, Qt::Orientation *seamOrientation = nullptr);
+    // The geometry of the image that getCurrentDoublePage composes, invalid when the current view is not shown as a
+    // double page. `gap` is in pixels of the composed image.
+    DoublePageSpread currentDoublePageSpread(bool manga, int gap = 0);
+    // The current view composed in one image, nullptr when it is not shown as a double page.
+    QPixmap *getCurrentDoublePage(bool manga, int gap = 0, DoublePageSpread *spread = nullptr);
     bool currentPageIsDoublePage();
     const QImage *bufferedImage(int absolutePageIndex) const;
     void goTo(int index);

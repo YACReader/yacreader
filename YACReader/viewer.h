@@ -1,6 +1,7 @@
 #ifndef __VIEWER_H
 #define __VIEWER_H
 
+#include "double_page_spread.h"
 #include "mouse_handler.h"
 #include "scroll_management.h"
 #include "themable.h"
@@ -132,9 +133,10 @@ private:
     bool doublePage;
     bool doubleMangaPage;
     bool continuousScroll;
-    bool currentPageHasDoublePageSeam = false;
-    qreal doublePageSeamRatio = 0.5;
-    Qt::Orientation doublePageSeamOrientation = Qt::Vertical;
+    // the geometry of currentPage when the current view is shown as a double page, invalid otherwise
+    DoublePageSpread currentSpread;
+    // the render index currentSpread was composed for
+    int currentSpreadIndex = -1;
 
     int zoom;
 
@@ -255,6 +257,14 @@ private:
     void setActiveWidget(QWidget *w);
     void setContinuousScrollImpl(bool enabled, bool persistSettings);
     void setMangaModeImpl(bool manga, bool persistSettings);
+    // the size of an image of `imageSize` on screen with the fit mode, before the zoom
+    QSize fitImageSize(const QSize &imageSize) const;
+    // the gap between the pages of `spread` in pixels of the composed image, 0 when the option is off
+    int doublePageGap(const DoublePageSpread &spread) const;
+    // the current view composed as a double page (sets currentSpread), nullptr when it is not shown as one
+    QPixmap *composeCurrentDoublePage();
+    // composes the double page again if the fit (window size, fit mode) needs another gap in image pixels
+    void updateDoublePageGap();
 
     //! Mouse handler
     std::unique_ptr<YACReader::MouseHandler> mouseHandler;
