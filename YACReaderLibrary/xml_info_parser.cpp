@@ -158,13 +158,14 @@ bool tryValues(QXmlStreamReader &reader, ComicInfo &info, XmlDate &date)
         return true;
     }
 
-    // TODO, check if the url is actually a comic vine link
+    // a Comic Vine issue URL is stored as its id, any other web address is stored as it is
     if (reader.name() == QString("Web")) {
         auto string = reader.readElementText();
         if (isValidText(string)) {
-            auto comicVineId = string.split("-").last().replace("/", "");
+            static const QRegularExpression comicVineIssue(R"(^https?://[^\s/]*comicvine[^\s]*/4000-(\d+)/?$)", QRegularExpression::CaseInsensitiveOption);
+            const auto match = comicVineIssue.match(string.trimmed());
 
-            info.comicVineID = comicVineId;
+            info.comicVineID = match.hasMatch() ? match.captured(1) : string.simplified();
         }
 
         return true;

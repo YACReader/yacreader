@@ -128,7 +128,7 @@ CblBook cblBookOf(const DescriptiveComicMetadata &metadata)
         if (const QDate date(parts[2].toInt(), parts[1].toInt(), parts[0].toInt()); date.isValid())
             book.coverDate = date.toString(Qt::ISODate);
     }
-    if (const auto issueId = metadata.comicVineID.toString().trimmed(); !issueId.isEmpty())
+    if (const auto issueId = metadata.comicVineID.toString().trimmed(); !issueId.isEmpty() && !issueId.startsWith("http", Qt::CaseInsensitive))
         book.databases.append({ QStringLiteral("cv"), QString(), issueId });
     return book;
 }

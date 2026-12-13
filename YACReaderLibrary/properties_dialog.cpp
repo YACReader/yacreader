@@ -20,6 +20,7 @@
 #include <QDateTime>
 #include <QDialogButtonBox>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QIntValidator>
@@ -243,8 +244,10 @@ void PropertiesDialog::createGeneralInfoBox()
     auto main = new QVBoxLayout;
     main->addLayout(generalInfoLayout);
     main->addStretch();
-    main->addWidget(comicVineLink = new QLabel("Comic Vine link : ..."));
-    comicVineLink->setOpenExternalLinks(true);
+    main->addWidget(new QLabel(tr("Web URLs (one per line):")));
+    main->addWidget(webEdit = new YACReaderFieldPlainTextEdit());
+    webEdit->setLineWrapMode(QPlainTextEdit::NoWrap);
+    webEdit->setFixedHeight(webEdit->fontMetrics().lineSpacing() * 4 + 12);
 
     generalInfoBox->setLayout(main);
 }
@@ -501,12 +504,6 @@ void PropertiesDialog::loadComic(const ComicRecord &record)
     series->setText(info.series.isNull() ? QString() : info.series.toString());
     title->setText(info.title.isNull() ? QString() : info.title.toString());
 
-    if (!info.comicVineID.isNull()) {
-        comicVineLink->setHidden(false);
-        comicVineLink->setText(QString(tr("Comic Vine link: <a style='color: #FFCB00; text-decoration:none; font-weight:bold;' href=\"http://www.comicvine.com/comic/4000-%1/\"> view </a>").arg(info.comicVineID.toString())));
-    } else
-        comicVineLink->setHidden(true);
-
     coverChanged = false;
     showPreviousCoverPageButton->setEnabled(comic != nullptr);
     showNextCoverPageButton->setEnabled(comic != nullptr);
@@ -544,6 +541,13 @@ void PropertiesDialog::loadComic(const ComicRecord &record)
     alternateCountEdit->setText(info.alternateCount.isNull() ? QString() : info.alternateCount.toString());
     seriesGroupEdit->setText(info.seriesGroup.isNull() ? QString() : info.seriesGroup.toString());
     genereEdit->setText(info.genere.isNull() ? QString() : info.genere.toString());
+    {
+        // a Comic Vine id is shown as its address
+        const auto stored = info.comicVineID.toString().trimmed();
+        bool isId = false;
+        stored.toULongLong(&isId);
+        webEdit->setPlainText(isId ? QString("https://comicvine.gamespot.com/issue/4000-%1/").arg(stored) : stored.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).join("\n"));
+    }
 
     writer->setPlainText(info.writer.isNull() ? QString() : info.writer.toString());
     penciller->setPlainText(info.penciller.isNull() ? QString() : info.penciller.toString());
@@ -699,6 +703,12 @@ void PropertiesDialog::setComics(QList<ComicRecord> records)
                 genereEdit->clear();
             if (info.seriesGroup.isNull() || info.seriesGroup.toString() != seriesGroupEdit->text())
                 seriesGroupEdit->clear();
+            {
+                const auto stored = info.comicVineID.toString().trimmed();
+                const auto shown = webEdit->toPlainText().simplified();
+                if (stored.isEmpty() || !(shown == stored.simplified() || shown.endsWith("/4000-" + stored + "/")))
+                    webEdit->clear();
+            }
 
             if (info.writer.isNull() || info.writer.toString() != writer->toPlainText())
                 writer->clear();
@@ -826,7 +836,9 @@ void PropertiesDialog::setTrackMode(bool track)
     issuesEdit->setVisible(track);
     issuesSummary->setVisible(track);
     coverBox->setHidden(track);
-    comicVineLink->setHidden(track);
+    webEdit->setDisabled(track);
+    if (track)
+        webEdit->clear();
     previousButton->hide();
     nextButton->hide();
 
@@ -1059,6 +1071,13 @@ DescriptiveMetadataPatch PropertiesDialog::editedMetadata() const
     line(alternateSeriesEdit, &M::alternateSeries);
     line(alternateCountEdit, &M::alternateCount);
     line(genereEdit, &M::genere);
+    if (webEdit->document()->isModified()) {
+        // same rule as for the Web field of ComicInfo.xml
+        static const QRegularExpression comicVineIssue(R"(^https?://[^\s/]*comicvine[^\s]*/4000-(\d+)/?$)", QRegularExpression::CaseInsensitiveOption);
+        const auto text = webEdit->toPlainText().simplified();
+        const auto match = comicVineIssue.match(text);
+        patch.set(&M::comicVineID, value(match.hasMatch() ? match.captured(1) : text));
+    }
 
     plain(writer, &M::writer);
     plain(penciller, &M::penciller);
@@ -1437,6 +1456,7 @@ void PropertiesDialog::done(int result)
     alternateCountEdit->clear();
     languageEdit->clear();
     seriesGroupEdit->clear();
+    webEdit->clear();
     mainCharacterOrTeamEdit->clear();
     review->clear();
     tags->clear();

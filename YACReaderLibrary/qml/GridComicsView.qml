@@ -365,12 +365,14 @@ SplitView {
                                     id: currentComicInfoShowInComicVine
                                     font: currentComicDetailsFlowView.infoFont
                                     color: themeLinkColor
-                                    text: "Show in Comic Vine"
-                                    visible: currentComicInfo.comicVineID ? true : false
+                                    readonly property string webValue: String(currentComicInfo && currentComicInfo.comicVineID ? currentComicInfo.comicVineID : "").trim()
+                                    readonly property bool isComicVine: /^\d+$/.test(webValue)
+                                    text: isComicVine ? "Show in Comic Vine" : "Web URL"
+                                    visible: isComicVine || /^https?:/i.test(webValue)
                                     MouseArea {
                                         anchors.fill: parent
                                         onClicked: {
-                                            Qt.openUrlExternally("http://www.comicvine.com/comic/4000-%1/".arg(comicInfo.comicVineID));
+                                            Qt.openUrlExternally(currentComicInfoShowInComicVine.isComicVine ? "http://www.comicvine.com/comic/4000-%1/".arg(currentComicInfoShowInComicVine.webValue) : currentComicInfoShowInComicVine.webValue.split(/\s+/).pop());
                                         }
                                     }
                                 }
