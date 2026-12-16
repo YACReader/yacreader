@@ -8,6 +8,7 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 
 * Show the full title of the comic in the window title: series, volume, number and title.
 * Fixed some themes issues.
+* Log only errors by default in release builds.
 
 ### YACReaderLibrary
 
@@ -15,11 +16,15 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 * Show the series next to the title in the grid cells of reading lists, labels, smart lists and search results, so comics from different series are easy to tell apart.
 * Add "Go to location" and "Set as read" to the continue reading context menu.
 * Improve the main toolbar theming on Windows. If you created a custom theme you'll need to update it.
+* Mark incompatible custom themes in the appearance settings, and show the missing values in the theme editor.
+* Fix library updates removing and adding again comics and folders that did not change when new ones with numbered names were added (e.g. adding "Comic 9" next to "Comic 10"), which lost their place in reading lists.
+* Fix library updates getting stuck in loops of symbolic links.
+* Fix comics with only one page being marked as read without reading them.
+* Improve the performance of big libraries.
 
 ### Server
 
-* Add API v3.1 with new endpoints for favorites, continue reading and search, so compatible clients can show the same titles as the desktop apps.
-* New APIs to make remote info view possible in the clients.
+* Update the v3 API with support for favorites, continue reading, search, full comic information, ratings, library types and downloading the original comic files, so compatible clients can offer more of the features of the desktop apps.
 * Add `set-library-type` command to set the type of a library, as in YACReaderLibrary. Valid types: `comic`, `manga`, `western-manga`, `web-comic`, `yonkoma`. Example: `YACReaderLibraryServer set-library-type "/path/to/library" western-manga`.
 
 ### WebUI
