@@ -623,10 +623,6 @@ void MainWindowViewer::createToolBars()
 #endif
 
 #ifndef Y_MAC_UI
-    comicToolBar->setStyleSheet(R"(
-        QToolBar { border: none; }
-        QToolButton:checked { background-color: #cccccc; }
-    )");
     comicToolBar->setIconSize(QSize(18, 18));
 #endif
 
@@ -965,7 +961,7 @@ void MainWindowViewer::open(QString path, ComicDB &comic, QList<ComicDB> &siblin
     QFileInfo fi(path);
     currentComicPath = fi.absoluteFilePath();
 
-    setWindowTitle("YACReader - " + titleOrFileName(comic.info, fi.fileName()));
+    setWindowTitle("YACReader - " + fullTitleOrFileName(comic.info, fi.fileName()));
 
     applyLibraryReaderMode(comic.info.type.value<YACReader::FileType>());
 

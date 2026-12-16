@@ -146,104 +146,109 @@
 <context>
     <name>AppearanceTabWidget</name>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="38"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="39"/>
         <source>Color scheme</source>
         <translation>Farbschema</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="46"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="47"/>
         <source>System</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="47"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="48"/>
         <source>Light</source>
         <translation>Hell</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="48"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="49"/>
         <source>Dark</source>
         <translation>Dunkel</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="49"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="50"/>
         <source>Custom</source>
         <translation>Benutzerdefiniert</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="105"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="106"/>
         <source>Remove</source>
         <translation>Entfernen</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="107"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="108"/>
         <source>Remove this user-imported theme</source>
         <translation>Dieses vom Benutzer importierte Design entfernen</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="115"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="116"/>
         <source>Light:</source>
         <translation>Hell:</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="116"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="117"/>
         <source>Dark:</source>
         <translation>Dunkel:</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="117"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="118"/>
         <source>Custom:</source>
         <translation>Benutzerdefiniert:</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="119"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="120"/>
         <source>Import theme...</source>
         <translation>Design importieren...</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="121"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="122"/>
         <source>Theme</source>
         <translation>Design</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="173"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="180"/>
         <source>Theme editor</source>
         <translation>Design-Editor</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="175"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="182"/>
         <source>Open Theme Editor...</source>
         <translation>Design-Editor öffnen...</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="184"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="194"/>
         <source>Theme editor error</source>
         <translation>Fehler im Design-Editor</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="185"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="195"/>
         <source>The current theme JSON could not be loaded.</source>
         <translation>Das JSON des aktuellen Designs konnte nicht geladen werden.</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="285"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="255"/>
+        <source>This theme was made for an older version and cannot be applied. Open it in the theme editor to update it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="313"/>
         <source>Import theme</source>
         <translation>Design importieren</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="285"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="313"/>
         <source>JSON files (*.json);;All files (*)</source>
         <translation>JSON-Dateien (*.json);;Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="293"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="321"/>
         <source>Could not import theme from:
 %1</source>
         <translation>Das Design konnte nicht aus folgender Datei importiert werden:
 %1</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="294"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="322"/>
         <source>Could not import theme from:
 %1
 
@@ -254,7 +259,7 @@
 %2</translation>
     </message>
     <message>
-        <location filename="../common/themes/appearance_tab_widget.cpp" line="295"/>
+        <location filename="../common/themes/appearance_tab_widget.cpp" line="323"/>
         <source>Import failed</source>
         <translation>Import fehlgeschlagen</translation>
     </message>
@@ -915,67 +920,67 @@
 <context>
     <name>ComicModel</name>
     <message>
-        <location filename="db/comic_model.cpp" line="738"/>
+        <location filename="db/comic_model.cpp" line="741"/>
         <source>no</source>
         <translation>Nein</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="738"/>
+        <location filename="db/comic_model.cpp" line="741"/>
         <source>yes</source>
         <translation>Ja</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="777"/>
+        <location filename="db/comic_model.cpp" line="780"/>
         <source>Read</source>
         <translation>Gelesen</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="785"/>
+        <location filename="db/comic_model.cpp" line="788"/>
         <source>Series</source>
         <translation>Serie</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="787"/>
+        <location filename="db/comic_model.cpp" line="790"/>
         <source>Volume</source>
         <translation>Band</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="789"/>
+        <location filename="db/comic_model.cpp" line="792"/>
         <source>Story Arc</source>
         <translation>Handlungsbogen</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="775"/>
+        <location filename="db/comic_model.cpp" line="778"/>
         <source>Size</source>
         <translation>Größe</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="773"/>
+        <location filename="db/comic_model.cpp" line="776"/>
         <source>Pages</source>
         <translation>Seiten</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="769"/>
+        <location filename="db/comic_model.cpp" line="772"/>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="779"/>
+        <location filename="db/comic_model.cpp" line="782"/>
         <source>Current Page</source>
         <translation>Aktuelle Seite</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="771"/>
+        <location filename="db/comic_model.cpp" line="774"/>
         <source>File Name</source>
         <translation>Dateiname</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="781"/>
+        <location filename="db/comic_model.cpp" line="784"/>
         <source>Publication Date</source>
         <translation>Veröffentlichungsdatum</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="783"/>
+        <location filename="db/comic_model.cpp" line="786"/>
         <source>Rating</source>
         <translation>Bewertung</translation>
     </message>
@@ -1328,23 +1333,23 @@
 <context>
     <name>FileComic</name>
     <message>
-        <location filename="../common/comic.cpp" line="622"/>
-        <location filename="../common/comic.cpp" line="638"/>
+        <location filename="../common/comic.cpp" line="623"/>
+        <location filename="../common/comic.cpp" line="639"/>
         <source>Format not supported</source>
         <translation>Format nicht unterstützt</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="616"/>
+        <location filename="../common/comic.cpp" line="617"/>
         <source>7z not found</source>
         <translation>7z nicht gefunden</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="509"/>
+        <location filename="../common/comic.cpp" line="510"/>
         <source>Unknown error opening the file</source>
         <translation>Unbekannter Fehler beim Öffnen der Datei</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="502"/>
+        <location filename="../common/comic.cpp" line="503"/>
         <source>CRC error on page (%1): some of the pages will not be displayed correctly</source>
         <translation>CRC-Fehler auf Seite (%1): Einige Seiten werden nicht korrekt dargestellt</translation>
     </message>
@@ -1811,12 +1816,12 @@
         <translation>Bibliothek nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="949"/>
+        <location filename="comic_management_coordinator.cpp" line="957"/>
         <source>There was an issue trying to delete the selected comics. Please check for write permissions in the selected files or containing folder.</source>
         <translation>Es gab ein Problem beim Löschen der ausgewählten Comics. Überprüfen Sie bitte die Schreibberechtigung für die ausgewählten Dateien oder Ordner.</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="238"/>
+        <location filename="library_window.cpp" line="240"/>
         <source>YACReader Library</source>
         <translation>YACReader-Bibliothek</translation>
     </message>
@@ -1841,12 +1846,12 @@
         <translation>Neue Version herunterladen</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="851"/>
+        <location filename="comic_management_coordinator.cpp" line="859"/>
         <source>Delete comics</source>
         <translation>Comics löschen</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="845"/>
+        <location filename="comic_management_coordinator.cpp" line="853"/>
         <source>All the selected comics will be deleted from your disk. Are you sure?</source>
         <translation>Alle ausgewählten Comics werden von Ihrer Festplatte gelöscht. Sind Sie sicher?</translation>
     </message>
@@ -1856,7 +1861,7 @@
         <translation>Bibliothek nicht gefunden</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="948"/>
+        <location filename="comic_management_coordinator.cpp" line="956"/>
         <location filename="folder_management_coordinator.cpp" line="250"/>
         <source>Unable to delete</source>
         <translation>Löschen nicht möglich</translation>
@@ -1867,7 +1872,7 @@
         <translation>Sind Sie sicher?</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="553"/>
+        <location filename="library_window.cpp" line="559"/>
         <location filename="folder_management_coordinator.cpp" line="216"/>
         <source>Delete folder</source>
         <translation>Ordner löschen</translation>
@@ -1933,61 +1938,61 @@
         <translation>Beim Löschen der ausgewählten Ordner ist ein Problem aufgetreten. Bitte überprüfen Sie die Schreibrechte und stellen Sie sicher, dass keine Anwendung diese Ordner oder die darin enthaltenen Dateien verwendet.</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="542"/>
+        <location filename="library_window.cpp" line="548"/>
         <source>Edit smart list...</source>
         <translation>Intelligente Liste bearbeiten...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="543"/>
+        <location filename="library_window.cpp" line="549"/>
         <source>Delete smart list</source>
         <translation>Intelligente Liste löschen</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="545"/>
-        <location filename="library_window.cpp" line="550"/>
-        <location filename="library_window.cpp" line="565"/>
+        <location filename="library_window.cpp" line="551"/>
+        <location filename="library_window.cpp" line="556"/>
+        <location filename="library_window.cpp" line="571"/>
         <source>New folder...</source>
         <translation>Neuer Ordner...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="546"/>
         <location filename="library_window.cpp" line="552"/>
-        <location filename="library_window.cpp" line="567"/>
+        <location filename="library_window.cpp" line="558"/>
+        <location filename="library_window.cpp" line="573"/>
         <source>Move to folder...</source>
         <translation>In Ordner verschieben...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="551"/>
+        <location filename="library_window.cpp" line="557"/>
         <source>Rename folder...</source>
         <translation>Ordner umbenennen...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="560"/>
+        <location filename="library_window.cpp" line="566"/>
         <source>Match to library comics...</source>
         <translation>Bibliothekscomics zuordnen...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="562"/>
+        <location filename="library_window.cpp" line="568"/>
         <source>Track missing issues...</source>
-        <translation type="unfinished">Fehlende Ausgaben erfassen...</translation>
+        <translation>Fehlende Ausgaben erfassen...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="563"/>
+        <location filename="library_window.cpp" line="569"/>
         <source>Export reading list...</source>
         <translation>Leseliste exportieren...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="788"/>
+        <location filename="library_window.cpp" line="794"/>
         <source>Rename or organize files</source>
         <translation>Dateien umbenennen oder organisieren</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="810"/>
+        <location filename="library_window.cpp" line="816"/>
         <source>Set the type of the selected comics</source>
         <translation>Typ der ausgewählten Comics festlegen</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="832"/>
+        <location filename="library_window.cpp" line="838"/>
         <source>Save as smart list…</source>
         <translation>Als intelligente Liste speichern…</translation>
     </message>
@@ -2022,12 +2027,12 @@
         <translation>Suchsyntax…</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="715"/>
+        <location filename="library_window.cpp" line="721"/>
         <source>Package operation failed</source>
         <translation>Paketvorgang fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="715"/>
+        <location filename="library_window.cpp" line="721"/>
         <source>The covers package operation could not be completed.</source>
         <translation>Der Vorgang mit dem Cover-Paket konnte nicht abgeschlossen werden.</translation>
     </message>
@@ -2083,7 +2088,7 @@ Ordner: %1</translation>
         <translation>Die Datenbank der Bibliothek konnte nicht aktualisiert werden, und die Umbenennung des Ordners auf dem Datenträger konnte nicht rückgängig gemacht werden. Die Bibliothek muss jetzt manuell aktualisiert werden.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="466"/>
+        <location filename="comic_management_coordinator.cpp" line="474"/>
         <source>Save covers</source>
         <translation>Cover speichern</translation>
     </message>
@@ -2263,54 +2268,54 @@ Sie können über das Bibliotheksmenü eine Sicherung wiederherstellen oder die 
         <translation>Metadaten und Sicherungen entfernen und löschen</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="644"/>
+        <location filename="library_window.cpp" line="650"/>
         <source>Library info</source>
         <translation>Informationen zur Bibliothek</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="405"/>
+        <location filename="comic_management_coordinator.cpp" line="413"/>
         <source>Assign comics numbers</source>
         <translation>Comics Nummern zuweisen</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="406"/>
+        <location filename="comic_management_coordinator.cpp" line="414"/>
         <source>Assign numbers starting at:</source>
         <translation>Nummern zuweisen, beginnend mit:</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="500"/>
+        <location filename="comic_management_coordinator.cpp" line="508"/>
         <location filename="folder_management_coordinator.cpp" line="339"/>
         <source>Invalid image</source>
         <translation>Ungültiges Bild</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="501"/>
+        <location filename="comic_management_coordinator.cpp" line="509"/>
         <location filename="folder_management_coordinator.cpp" line="340"/>
         <source>The selected file is not a valid image.</source>
         <translation>Die ausgewählte Datei ist kein gültiges Bild.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="513"/>
-        <location filename="comic_management_coordinator.cpp" line="546"/>
+        <location filename="comic_management_coordinator.cpp" line="521"/>
+        <location filename="comic_management_coordinator.cpp" line="554"/>
         <location filename="folder_management_coordinator.cpp" line="347"/>
         <source>Error saving cover</source>
         <translation>Fehler beim Speichern des Covers</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="514"/>
-        <location filename="comic_management_coordinator.cpp" line="547"/>
+        <location filename="comic_management_coordinator.cpp" line="522"/>
+        <location filename="comic_management_coordinator.cpp" line="555"/>
         <location filename="folder_management_coordinator.cpp" line="348"/>
         <source>There was an error saving the cover image.</source>
         <translation>Beim Speichern des Coverbildes ist ein Fehler aufgetreten.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="628"/>
-        <location filename="comic_management_coordinator.cpp" line="661"/>
+        <location filename="comic_management_coordinator.cpp" line="636"/>
+        <location filename="comic_management_coordinator.cpp" line="669"/>
         <source>Match to library comic</source>
         <translation>Bibliothekscomic zuordnen</translation>
     </message>
     <message numerus="yes">
-        <location filename="comic_management_coordinator.cpp" line="629"/>
+        <location filename="comic_management_coordinator.cpp" line="637"/>
         <source>This also gives the comic to entries in %n other list(s): %1</source>
         <translation>
             <numerusform>Dadurch wird der Comic auch Einträgen in %n weiterer Liste zugeordnet: %1</numerusform>
@@ -2318,37 +2323,37 @@ Sie können über das Bibliotheksmenü eine Sicherung wiederherstellen oder die 
         </translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="662"/>
+        <location filename="comic_management_coordinator.cpp" line="670"/>
         <source>The comic could not be matched. Nothing was changed.</source>
         <translation>Der Comic konnte nicht zugeordnet werden. Es wurde nichts geändert.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="847"/>
+        <location filename="comic_management_coordinator.cpp" line="855"/>
         <source>The selected missing comics will be removed from this folder. Are you sure?</source>
         <translation>Die ausgewählten fehlenden Comics werden aus diesem Ordner entfernt. Sind Sie sicher?</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="849"/>
+        <location filename="comic_management_coordinator.cpp" line="857"/>
         <source>The selected comics will be deleted from your disk, and the selected missing comics will be removed from this folder. Are you sure?</source>
         <translation>Die ausgewählten Comics werden von Ihrem Datenträger gelöscht und die ausgewählten fehlenden Comics aus diesem Ordner entfernt. Sind Sie sicher?</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="902"/>
+        <location filename="comic_management_coordinator.cpp" line="910"/>
         <source>Remove the comics from Reading? Their reading progress will be reset.</source>
         <translation>Die Comics aus „Wird gelesen“ entfernen? Ihr Lesefortschritt wird zurückgesetzt.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="905"/>
+        <location filename="comic_management_coordinator.cpp" line="913"/>
         <source>The comics will be removed from Favorites. Are you sure?</source>
         <translation>Die Comics werden aus den Favoriten entfernt. Sind Sie sicher?</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="912"/>
+        <location filename="comic_management_coordinator.cpp" line="920"/>
         <source>Remove comics</source>
         <translation>Comics entfernen</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="898"/>
+        <location filename="comic_management_coordinator.cpp" line="906"/>
         <source>Comics will only be deleted from the current label/list. Are you sure?</source>
         <translation>Comics werden nur vom aktuellen Label/der aktuellen Liste gelöscht. Sind Sie sicher?</translation>
     </message>
@@ -2708,17 +2713,17 @@ Fehlende Dateien: %3</translation>
     <message>
         <location filename="library_window_actions.cpp" line="247"/>
         <source>Grid view</source>
-        <translation type="unfinished">Rasteransicht</translation>
+        <translation>Rasteransicht</translation>
     </message>
     <message>
         <location filename="library_window_actions.cpp" line="248"/>
         <source>Flow view</source>
-        <translation type="unfinished"></translation>
+        <translation>Flow-Ansicht</translation>
     </message>
     <message>
         <location filename="library_window_actions.cpp" line="249"/>
         <source>Info view</source>
-        <translation type="unfinished"></translation>
+        <translation>Infoansicht</translation>
     </message>
     <message>
         <location filename="library_window_actions.cpp" line="258"/>
@@ -2971,7 +2976,7 @@ Fehlende Dateien: %3</translation>
         <location filename="library_window_menus.cpp" line="135"/>
         <location filename="library_window_menus.cpp" line="240"/>
         <location filename="library_window_menus.cpp" line="351"/>
-        <location filename="library_window_menus.cpp" line="445"/>
+        <location filename="library_window_menus.cpp" line="452"/>
         <source>Set type</source>
         <translation>Typ festlegen</translation>
     </message>
@@ -2999,7 +3004,7 @@ Fehlende Dateien: %3</translation>
         <location filename="library_window_menus.cpp" line="261"/>
         <location filename="library_window_menus.cpp" line="265"/>
         <location filename="library_window_menus.cpp" line="331"/>
-        <location filename="library_window_menus.cpp" line="431"/>
+        <location filename="library_window_menus.cpp" line="438"/>
         <source>Track missing issues...</source>
         <translation>Fehlende Ausgaben erfassen...</translation>
     </message>
@@ -3045,12 +3050,13 @@ Fehlende Dateien: %3</translation>
     </message>
     <message>
         <location filename="library_window_menus.cpp" line="327"/>
+        <location filename="library_window_menus.cpp" line="384"/>
         <source>Set as read</source>
         <translation>Als gelesen markieren</translation>
     </message>
     <message>
         <location filename="library_window_menus.cpp" line="328"/>
-        <location filename="library_window_menus.cpp" line="382"/>
+        <location filename="library_window_menus.cpp" line="387"/>
         <source>Set as unread</source>
         <translation>Als ungelesen markieren</translation>
     </message>
@@ -3058,6 +3064,11 @@ Fehlende Dateien: %3</translation>
         <location filename="library_window_menus.cpp" line="329"/>
         <source>Set custom cover</source>
         <translation>Benutzerdefiniertes Cover festlegen</translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="382"/>
+        <source>Go to location</source>
+        <translation>Zum Speicherort wechseln</translation>
     </message>
     <message>
         <location filename="library_window_menus.cpp" line="285"/>
@@ -4413,12 +4424,12 @@ Um eine automatische Aktualisierung zu stoppen, tippen Sie auf die Ladeanzeige n
     <message>
         <location filename="properties_dialog.cpp" line="911"/>
         <source>Set a series, a volume, or a title.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lege eine Serie, einen Band oder einen Titel fest.</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="911"/>
         <source>Set a series or a volume.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lege eine Serie oder einen Band fest.</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="984"/>
@@ -4587,12 +4598,12 @@ Um eine automatische Aktualisierung zu stoppen, tippen Sie auf die Ladeanzeige n
         <translation>Bilder (%1)</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_repository.cpp" line="152"/>
+        <location filename="../common/themes/theme_repository.cpp" line="171"/>
         <source>The file could not be read or is not valid JSON.</source>
         <translation>Die Datei konnte nicht gelesen werden oder ist kein gültiges JSON.</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_repository.cpp" line="161"/>
+        <location filename="../common/themes/theme_repository.cpp" line="180"/>
         <source>This theme is for %1, not %2.</source>
         <translation>Dieses Design ist für %1, nicht für %2.</translation>
     </message>
@@ -5701,196 +5712,209 @@ Verwenden Sie Anführungszeichen, um Leerzeichen in einem Wert einzuschließen.<
 <context>
     <name>ThemeEditorDialog</name>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="59"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="62"/>
         <source>Theme Editor</source>
         <translation>Design-Editor</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="63"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="66"/>
         <source>+</source>
         <translation>+</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="64"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="67"/>
         <source>-</source>
         <translation>-</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="65"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="68"/>
         <source>i</source>
         <translation>i</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="69"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="72"/>
         <source>Expand all</source>
         <translation>Alles erweitern</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="70"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="73"/>
         <source>Collapse all</source>
         <translation>Alles einklappen</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="71"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="74"/>
         <source>Hold to flash the selected value in the UI (magenta / toggled / 0↔10). Releases restore the original.</source>
         <translation>Halten Sie gedrückt, um den ausgewählten Wert in der Benutzeroberfläche blinken zu lassen (Magenta / umgeschaltet / 0↔10). Loslassen stellt das Original wieder her.</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="76"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="79"/>
         <source>Search…</source>
         <translation>Suchen…</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="94"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="97"/>
         <source>Light</source>
         <translation>Hell</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="95"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="98"/>
         <source>Dark</source>
         <translation>Dunkel</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="98"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="101"/>
         <source>ID:</source>
         <translation>ID:</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="99"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="102"/>
         <source>Display name:</source>
         <translation>Anzeigename:</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="100"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="103"/>
         <source>Variant:</source>
         <translation>Variante:</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="102"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="105"/>
         <source>Theme info</source>
         <translation>Design-Info</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="125"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="128"/>
         <source>Parameter</source>
         <translation>Parameter</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="125"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="128"/>
         <source>Value</source>
         <translation>Wert</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="149"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="153"/>
         <source>Save and apply</source>
         <translation>Speichern und anwenden</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="150"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="154"/>
         <source>Export to file...</source>
         <translation>In Datei exportieren...</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="151"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="155"/>
         <source>Load from file...</source>
         <translation>Aus Datei laden...</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="152"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="156"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="209"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="213"/>
         <source>Double-click to edit color</source>
         <translation>Doppelklicken Sie, um die Farbe zu bearbeiten</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="211"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="264"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="265"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="459"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="464"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="495"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="222"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="306"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="307"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="534"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="539"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="570"/>
         <source>true</source>
         <translation>true</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="211"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="265"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="464"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="495"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="222"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="307"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="539"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="570"/>
         <source>false</source>
         <translation>false</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="214"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="220"/>
         <source>Double-click to toggle</source>
         <translation>Zum Umschalten doppelklicken</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="218"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="225"/>
         <source>Double-click to edit value</source>
         <translation>Doppelklicken Sie, um den Wert zu bearbeiten</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="232"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="280"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="285"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="240"/>
+        <source>Missing</source>
+        <translation type="unfinished">Fehlend</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="247"/>
+        <source>%n value(s) missing</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="267"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="328"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="333"/>
         <source>Edit: %1</source>
         <translation>Bearbeiten: %1</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="399"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="470"/>
         <source>Save theme</source>
         <translation>Design speichern</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="399"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="414"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="470"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="485"/>
         <source>JSON files (*.json);;All files (*)</source>
         <translation>JSON-Dateien (*.json);;Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="405"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="476"/>
         <source>Save failed</source>
         <translation>Speichern fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="405"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="476"/>
         <source>Could not open file for writing:
 %1</source>
         <translation>Die Datei konnte nicht zum Schreiben geöffnet werden:
 %1</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="414"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="485"/>
         <source>Load theme</source>
         <translation>Design laden</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="420"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="427"/>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="431"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="491"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="498"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="502"/>
         <source>Load failed</source>
         <translation>Das Laden ist fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="420"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="491"/>
         <source>Could not open file:
 %1</source>
         <translation>Datei konnte nicht geöffnet werden:
 %1</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="427"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="498"/>
         <source>Invalid JSON:
 %1</source>
         <translation>Ungültiges JSON:
 %1</translation>
     </message>
     <message>
-        <location filename="../common/themes/theme_editor_dialog.cpp" line="431"/>
+        <location filename="../common/themes/theme_editor_dialog.cpp" line="502"/>
         <source>Expected a JSON object.</source>
         <translation>Es wurde ein JSON-Objekt erwartet.</translation>
     </message>
@@ -5926,7 +5950,7 @@ Verwenden Sie Anführungszeichen, um Leerzeichen in einem Wert einzuschließen.<
     <message>
         <location filename="library_header/view_selector.cpp" line="20"/>
         <source>View</source>
-        <translation type="unfinished"></translation>
+        <translation>Ansicht</translation>
     </message>
 </context>
 <context>
@@ -6210,12 +6234,12 @@ Verwenden Sie Anführungszeichen, um Leerzeichen in einem Wert einzuschließen.<
 <context>
     <name>YACReaderSearchLineEdit</name>
     <message>
-        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="23"/>
+        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="27"/>
         <source>Search filters</source>
         <translation>Suchfilter</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="42"/>
+        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="47"/>
         <source>type to search</source>
         <translation>tippen, um zu suchen</translation>
     </message>

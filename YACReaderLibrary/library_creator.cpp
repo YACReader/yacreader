@@ -17,6 +17,7 @@
 #include <QDebug>
 #include <QLibrary>
 #include <QMutex>
+#include <QScopeGuard>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
@@ -27,6 +28,32 @@
 
 using namespace std;
 using namespace YACReader;
+
+namespace {
+
+int updateNameCompare(const QString &left, const QString &right)
+{
+    int comparison = naturalCompare(left, right, Qt::CaseInsensitive);
+    if (comparison == 0) {
+        comparison = naturalCompare(left, right, Qt::CaseSensitive);
+    }
+    if (comparison == 0) {
+        comparison = QString::localeAwareCompare(left, right);
+    }
+    return comparison;
+}
+
+bool updateNameLessThan(const QString &left, const QString &right)
+{
+    return updateNameCompare(left, right) < 0;
+}
+
+bool updateNameLessThanFileInfo(const QFileInfo &left, const QFileInfo &right)
+{
+    return updateNameLessThan(left.fileName(), right.fileName());
+}
+
+}
 
 Folder rootFolder(QSqlDatabase &db)
 {
@@ -167,6 +194,7 @@ void LibraryCreator::processLibrary(const QString &source, const QString &target
 void LibraryCreator::run()
 {
     lastMaintenanceFailure = { };
+    _currentCanonicalPaths.clear();
     if (creation) {
         if (!QDir().mkpath(_target)) {
             emit failedCreatingDB(tr("Unable to create the library data folder: %1. Check folder access and available disk space.").arg(_target));
@@ -328,6 +356,12 @@ void LibraryCreator::run()
             missingComicMatcher = { };
 
             if (partialUpdate) {
+                const auto source = QDir::cleanPath(_source);
+                auto folder = QDir::cleanPath(_sourceFolder);
+                while (folder.startsWith(source + "/")) {
+                    folder = folder.left(folder.lastIndexOf('/'));
+                    enterFolder(QDir(folder));
+                }
                 update(QDir(_sourceFolder));
             } else {
                 update(QDir(_source));
@@ -430,8 +464,29 @@ qulonglong LibraryCreator::insertFolders()
     return currentId;
 }
 
+bool LibraryCreator::enterFolder(const QDir &dir)
+{
+    // QDir::canonicalPath does not resolve a junction on Windows
+    std::error_code error;
+    auto canonicalPath = std::filesystem::canonical(dir.filesystemAbsolutePath(), error);
+    if (error) {
+        QLOG_WARN() << "Unable to resolve the links of" << dir.absolutePath() << ":" << QString::fromStdString(error.message());
+        canonicalPath = dir.filesystemAbsolutePath();
+    }
+    if (std::find(_currentCanonicalPaths.begin(), _currentCanonicalPaths.end(), canonicalPath) != _currentCanonicalPaths.end()) {
+        QLOG_WARN() << "Skipping a folder inside a loop of links:" << dir.absolutePath();
+        return false;
+    }
+    _currentCanonicalPaths.push_back(canonicalPath);
+    return true;
+}
+
 void LibraryCreator::create(QDir dir)
 {
+    if (!enterFolder(dir))
+        return;
+    const auto leaveFolder = qScopeGuard([this] { _currentCanonicalPaths.pop_back(); });
+
     dir.setNameFilters(_nameFilter);
     dir.setFilter(QDir::AllDirs | QDir::Files | QDir::NoDotAndDotDot);
     QFileInfoList list = dir.entryInfoList();
@@ -631,6 +686,9 @@ void LibraryCreator::update(QDir dirS)
     if (stopRunning) {
         return;
     }
+    if (!enterFolder(dirS))
+        return;
+    const auto leaveFolder = qScopeGuard([this] { _currentCanonicalPaths.pop_back(); });
 
     auto _database = QSqlDatabase::database(_databaseConnection);
     // QLOG_TRACE() << "Updating" << dirS.absolutePath();
@@ -643,8 +701,8 @@ void LibraryCreator::update(QDir dirS)
     dirS.setSorting(QDir::Name | QDir::IgnoreCase | QDir::LocaleAware);
     QFileInfoList listSFiles = dirS.entryInfoList();
 
-    std::sort(listSFolders.begin(), listSFolders.end(), naturalSortLessThanCIFileInfo);
-    std::sort(listSFiles.begin(), listSFiles.end(), naturalSortLessThanCIFileInfo);
+    std::sort(listSFolders.begin(), listSFolders.end(), updateNameLessThanFileInfo);
+    std::sort(listSFiles.begin(), listSFiles.end(), updateNameLessThanFileInfo);
 
     QFileInfoList listS;
     listS.append(listSFolders);
@@ -662,10 +720,10 @@ void LibraryCreator::update(QDir dirS)
 
     QList<DiskItem> listD;
     std::sort(folders.begin(), folders.end(), [](const Folder &left, const Folder &right) {
-        return naturalSortLessThanCI(left.name, right.name);
+        return updateNameLessThan(left.name, right.name);
     });
     std::sort(comics.begin(), comics.end(), [](const ComicDB &left, const ComicDB &right) {
-        return naturalSortLessThanCI(left.file.fileName, right.file.fileName);
+        return updateNameLessThan(left.file.fileName, right.file.fileName);
     });
     for (const auto &folder : folders)
         listD.append(folder);
@@ -754,7 +812,7 @@ void LibraryCreator::update(QDir dirS)
                                              fileInfoD);
             const bool isFolderD = std::holds_alternative<Folder>(fileInfoD);
 
-            int comparation = QString::localeAwareCompare(nameS, nameD);
+            int comparation = updateNameCompare(nameS, nameD);
             if (fileInfoS.isDir() && isFolderD)
                 if (comparation == 0) // same folder, update
                 {
@@ -822,7 +880,7 @@ void LibraryCreator::update(QDir dirS)
                 } else // both are files  //BUG on windows (no case sensitive)
                 {
                     // nameD.remove(nameD.size()-4,4);
-                    int comparation = QString::localeAwareCompare(nameS, nameD);
+                    int comparation = updateNameCompare(nameS, nameD);
                     if (comparation < 0) // create new thumbnail
                     {
 #ifdef Q_OS_MACOS

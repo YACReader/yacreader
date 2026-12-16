@@ -153,7 +153,7 @@ void DescriptiveMetadataTest::fullComicUpdateKeepsExistingBehavior()
     QVERIFY(!loaded.title.isNull());
     QVERIFY(loaded.synopsis.isNull());
     QCOMPARE(loaded.number.toString(), QString("001a"));
-    QVERIFY(loaded.read);
+    QVERIFY(!loaded.read);
     QVERIFY(loaded.hasBeenOpened);
     QCOMPARE(loaded.currentPage, 20);
     QCOMPARE(loaded.rating, 4);

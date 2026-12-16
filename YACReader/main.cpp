@@ -121,7 +121,7 @@ int main(int argc, char *argv[])
     auto *appearanceConfig = new AppearanceConfiguration(
             YACReader::getSettingsPath() + "/YACReader.ini", qApp);
     auto *themeRepo = new ThemeRepository(
-            ":/themes", YACReader::getSettingsPath() + "/themes/user", "YACReader");
+            ":/themes", YACReader::getSettingsPath() + "/themes/user", "YACReader", minimumThemeVersion);
     ThemeManager::instance().initialize(appearanceConfig, themeRepo);
 
     if (QIcon::hasThemeIcon("YACReader")) {
@@ -155,7 +155,11 @@ int main(int argc, char *argv[])
     QDir().mkpath(YACReader::getSettingsPath());
 
     Logger &logger = Logger::instance();
+#ifdef QT_DEBUG
     logger.setLoggingLevel(QsLogging::TraceLevel);
+#else
+    logger.setLoggingLevel(QsLogging::ErrorLevel);
+#endif
 
     if (parser.isSet("loglevel")) {
         if (parser.value("loglevel") == "trace") {

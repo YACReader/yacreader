@@ -271,9 +271,9 @@ QString YACReader::WhatsNewDialog::renderHtmlDocument(const QString &content) co
 
 QString YACReader::WhatsNewDialog::renderIntro() const
 {
-    return "Your reading lists just got a lot more useful! "
-           "Import and share CBL reading lists, organize them in folders, and use smart lists to keep up with your collection. "
-           "You can also keep track of missing comics, and browse your lists in the WebUI.";
+    return "Your comics are now easier to recognize! "
+           "Series, volume, number and title are shown together across the apps and the WebUI, and lists tell you which series each comic belongs to. "
+           "You can also jump from continue reading to the location of a comic, and library updates are more reliable.";
 }
 
 QString YACReader::WhatsNewDialog::renderFooter() const

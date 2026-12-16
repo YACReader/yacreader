@@ -20,6 +20,7 @@ private slots:
     void upgradesHistoricalSchemas_data();
     void upgradesHistoricalSchemas();
     void failedFinalSchemaStepRollsBack();
+    void upgradesFrom10_5_0();
 
 private:
     static bool createOldLibrary(const QString &libraryPath, const QString &version, const QStringList &extraStatements = { });
@@ -209,7 +210,7 @@ void DatabaseMigrationTest::upgradesHistoricalSchemas()
     QVERIFY(freshLibrary.isValid());
     QVERIFY(createHistoricalLibrary(library.path(), version));
     QVERIFY(DataBaseManagement::updateToCurrentVersion(library.path()));
-    QCOMPARE(strings(library.path(), "SELECT version FROM db_info"), QStringList({ "10.5.0" }));
+    QCOMPARE(strings(library.path(), "SELECT version FROM db_info"), QStringList({ DB_VERSION }));
     QCOMPARE(ints(library.path(), "SELECT id FROM comic ORDER BY id"), QList<int>({ 100, 101, 110, 120 }));
     if (DataBaseManagement::compareVersions(version, "8.0.0") >= 0) {
         QCOMPARE(ints(library.path(), "SELECT comic_info_id FROM reading_list_entry ORDER BY ordering"), QList<int>({ 10, 11, 10 }));
@@ -231,7 +232,8 @@ void DatabaseMigrationTest::upgradesHistoricalSchemas()
     const QString schema = "SELECT type || ':' || name || ':' || sql FROM sqlite_master WHERE "
                            "tbl_name IN ('placeholder', 'reading_list_entry', 'label_entry', 'smart_list', "
                            "'reading_list_folder', 'smart_list_folder', 'folder_placeholder') "
-                           "OR name = 'comic_delete_last_known_file' OR name = 'comic_comic_info_id_index' ORDER BY type, name";
+                           "OR name = 'comic_delete_last_known_file' OR name = 'comic_comic_info_id_index' "
+                           "OR name IN ('folder_parent_index', 'comic_parent_index', 'comic_info_added_index') ORDER BY type, name";
     QCOMPARE(strings(library.path(), schema), strings(freshLibrary.path(), schema));
     const QString labelIndexes = "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'label'";
     QCOMPARE(strings(library.path(), labelIndexes), QStringList({ "label_ordering_index" }));
@@ -320,6 +322,38 @@ void DatabaseMigrationTest::newLibraryUsesEntryTables()
     const auto columns = strings(library.path(), "SELECT name FROM pragma_table_info('reading_list_entry')");
     QVERIFY(columns.contains("source"));
     QVERIFY(columns.contains("source_format"));
+}
+
+void DatabaseMigrationTest::upgradesFrom10_5_0()
+{
+    QTemporaryDir library;
+    QTemporaryDir freshLibrary;
+    QVERIFY(library.isValid());
+    QVERIFY(freshLibrary.isValid());
+    QString connectionName;
+    for (const auto &path : { library.path(), freshLibrary.path() }) {
+        QDir().mkpath(LibraryPaths::libraryDataPath(path));
+        auto db = DataBaseManagement::createDatabase(LibraryPaths::libraryDatabasePath(path));
+        connectionName = db.connectionName();
+        if (path == library.path()) {
+            QSqlQuery query(db);
+            for (const auto &statement : { "DROP INDEX folder_parent_index", "DROP INDEX comic_parent_index", "DROP INDEX comic_info_added_index",
+                                           "UPDATE db_info SET version = '10.5.0'" })
+                QVERIFY2(query.exec(statement), qPrintable(query.lastError().text()));
+        }
+        db.close();
+        db = QSqlDatabase();
+        QSqlDatabase::removeDatabase(connectionName);
+    }
+
+    QVERIFY(DataBaseManagement::updateToCurrentVersion(library.path()));
+
+    QCOMPARE(strings(library.path(), "SELECT version FROM db_info"), QStringList({ DB_VERSION }));
+    const QString indexes = "SELECT name || ':' || tbl_name || ':' || sql FROM sqlite_master WHERE type = 'index' ORDER BY name";
+    QCOMPARE(strings(library.path(), indexes), strings(freshLibrary.path(), indexes));
+    QVERIFY(strings(library.path(), indexes).contains("folder_parent_index:folder:CREATE INDEX folder_parent_index ON folder (parentId)"));
+    QVERIFY(strings(library.path(), indexes).contains("comic_parent_index:comic:CREATE INDEX comic_parent_index ON comic (parentId)"));
+    QVERIFY(strings(library.path(), indexes).contains("comic_info_added_index:comic_info:CREATE INDEX comic_info_added_index ON comic_info (added)"));
 }
 
 QTEST_GUILESS_MAIN(DatabaseMigrationTest)

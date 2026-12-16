@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -142,19 +143,25 @@ AppearanceTabWidget::AppearanceTabWidget(
     connect(lightCombo, &QComboBox::currentIndexChanged, this, [this](int) {
         if (!this->config)
             return;
-        this->config->setLightThemeId(lightCombo->currentData().toString());
+        const QString id = lightCombo->currentData().toString();
+        if (this->repository && this->repository->isCompatible(id))
+            this->config->setLightThemeId(id);
         updateDeleteButton(lightCombo, lightDeleteBtn);
     });
     connect(darkCombo, &QComboBox::currentIndexChanged, this, [this](int) {
         if (!this->config)
             return;
-        this->config->setDarkThemeId(darkCombo->currentData().toString());
+        const QString id = darkCombo->currentData().toString();
+        if (this->repository && this->repository->isCompatible(id))
+            this->config->setDarkThemeId(id);
         updateDeleteButton(darkCombo, darkDeleteBtn);
     });
     connect(customCombo, &QComboBox::currentIndexChanged, this, [this](int) {
         if (!this->config)
             return;
-        this->config->setFixedThemeId(customCombo->currentData().toString());
+        const QString id = customCombo->currentData().toString();
+        if (this->repository && this->repository->isCompatible(id))
+            this->config->setFixedThemeId(id);
         updateDeleteButton(customCombo, customDeleteBtn);
     });
 
@@ -178,14 +185,17 @@ AppearanceTabWidget::AppearanceTabWidget(
 
     connect(openBtn, &QPushButton::clicked, this, [this]() {
         if (!themeEditor) {
-            QJsonObject json = this->currentThemeJson();
+            if (!this->repository)
+                return;
+            const QString incompatibleId = selectedIncompatibleThemeId();
+            QJsonObject json = incompatibleId.isEmpty() ? this->currentThemeJson() : this->repository->loadThemeJson(incompatibleId);
             if (json.isEmpty()) {
                 QMessageBox::critical(this,
                                       tr("Theme editor error"),
                                       tr("The current theme JSON could not be loaded."));
                 return;
             }
-            themeEditor = new ThemeEditorDialog(json, this);
+            themeEditor = new ThemeEditorDialog(json, this->repository->referenceThemeJson(), this);
             themeEditor->setAttribute(Qt::WA_DeleteOnClose);
             connect(themeEditor, &ThemeEditorDialog::themeJsonChanged, this,
                     [this](const QJsonObject &json) { this->applyTheme(json); });
@@ -205,6 +215,8 @@ AppearanceTabWidget::AppearanceTabWidget(
                         if (this->themeEditor)
                             this->themeEditor->updateSavedId(id);
                     });
+            if (!incompatibleId.isEmpty())
+                this->applyTheme(themeEditor->currentParams());
         }
         themeEditor->show();
         themeEditor->raise();
@@ -237,6 +249,11 @@ void AppearanceTabWidget::populateCombo(QComboBox *combo,
         if (variantFilter && entry.variant != *variantFilter)
             continue;
         combo->addItem(entry.displayName, entry.id);
+        if (!repository->isCompatible(entry.id)) {
+            const int index = combo->count() - 1;
+            combo->setItemIcon(index, style()->standardIcon(QStyle::SP_MessageBoxWarning));
+            combo->setItemData(index, tr("This theme was made for an older version and cannot be applied. Open it in the theme editor to update it."), Qt::ToolTipRole);
+        }
     }
 
     // Restore selection; fall back to first item if the saved ID is no longer present
@@ -267,6 +284,17 @@ void AppearanceTabWidget::updateDeleteButton(QComboBox *combo, QPushButton *btn)
 {
     const QString id = combo->currentData().toString();
     btn->setEnabled(!id.isEmpty() && id.startsWith(QLatin1String("user/")));
+}
+
+QString AppearanceTabWidget::selectedIncompatibleThemeId() const
+{
+    const std::pair<QWidget *, QComboBox *> rows[] = { { lightRow, lightCombo }, { darkRow, darkCombo }, { customRow, customCombo } };
+    for (const auto &[row, combo] : rows) {
+        const QString id = combo->currentData().toString();
+        if (row->isVisibleTo(this) && !id.isEmpty() && !repository->isCompatible(id))
+            return id;
+    }
+    return { };
 }
 
 void AppearanceTabWidget::updateModeRows()

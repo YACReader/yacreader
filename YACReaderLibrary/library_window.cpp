@@ -232,6 +232,8 @@ void LibraryWindow::setupUI()
     connect(menus, &LibraryWindowMenus::currentLibraryTypeChangeRequested, this, &LibraryWindow::setCurrentLibraryAs);
     connect(menus, &LibraryWindowMenus::folderUpdateRequested, libraryManagementCoordinator, &LibraryManagementCoordinator::updateFolder);
     connect(menus, &LibraryWindowMenus::folderXmlRescanRequested, libraryManagementCoordinator, &LibraryManagementCoordinator::rescanFolderForXMLInfo);
+    // the request comes from a QML delegate of the continue reading model that the navigation replaces
+    connect(menus, &LibraryWindowMenus::comicLocationRequested, navigationController, &YACReaderNavigationController::goToComicLocation, Qt::QueuedConnection);
 
     createConnections();
 
@@ -287,9 +289,7 @@ void LibraryWindow::applyTheme(const Theme &theme)
     // Update main toolbar and comics view toolbar icons
     actions.updateTheme(theme);
 
-    windowFrame->setColors({ theme.mainToolbar.backgroundColor,
-                             theme.mainToolbar.iconColor,
-                             theme.gridAndInfoView.backgroundColor });
+    windowFrame->applyTheme(theme);
 }
 
 bool LibraryWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)

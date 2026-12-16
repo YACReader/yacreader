@@ -16,7 +16,7 @@ class ItemUpdateControllerV2 : public stefanfrings::HttpRequestHandler
     Q_OBJECT
     Q_DISABLE_COPY(ItemUpdateControllerV2)
 public:
-    ItemUpdateControllerV2();
+    ItemUpdateControllerV2() = default;
 
     void service(stefanfrings::HttpRequest &request, stefanfrings::HttpResponse &response) override;
 

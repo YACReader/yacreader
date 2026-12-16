@@ -62,6 +62,7 @@ HttpAnswer TestHttpServer::request(const QByteArray &method, const QString &path
     answer.body = reply->readAll();
     answer.etag = reply->rawHeader("ETag");
     answer.cacheControl = reply->rawHeader("Cache-Control");
+    answer.contentRange = reply->rawHeader("Content-Range");
     answer.hasContentLength = reply->hasRawHeader("Content-Length");
     reply->deleteLater();
     return answer;

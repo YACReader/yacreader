@@ -1,3 +1,5 @@
+#include "data_base_management.h"
+#include "db_helper.h"
 #include "test_http_server.h"
 #include "yacreader_global.h"
 #include "yacreader_libraries.h"
@@ -7,6 +9,7 @@
 #include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -23,9 +26,12 @@ private slots:
     void cleanupTestCase();
     void answersDoNotChange();
     void coversOutsideTheCoversFolderAreNotFound();
+    // last: it adds rows to the library of the answers
+    void aSyncCompletesAComicWithOnePageOnlyWithItsReadFlag();
 
 private:
     bool exec(const QString &sql);
+    QString value(const QString &sql);
     void createLibrary();
     void saveCover(const QString &path, const QSize &size);
     QJsonObject request(const QByteArray &method, const QString &path, const QByteArray &body = { });
@@ -218,6 +224,54 @@ void ServerV2RoutesTest::coversOutsideTheCoversFolderAreNotFound()
         QCOMPARE(answer.status, 404);
         QCOMPARE(answer.body, QByteArray("404 not found"));
     }
+}
+
+QString ServerV2RoutesTest::value(const QString &sql)
+{
+    QString connectionName;
+    QString result;
+    {
+        auto db = DataBaseManagement::loadDatabase(YACReader::LibraryPaths::libraryDataPath(libraryPath));
+        connectionName = db.connectionName();
+        QSqlQuery query(db);
+        if (query.exec(sql) && query.next())
+            result = query.value(0).toString();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+    return result;
+}
+
+// After a comic, both clients put the next comic on its page 1 without the read flag. With 1 page that is also its
+// last page, so only the read flag completes it.
+void ServerV2RoutesTest::aSyncCompletesAComicWithOnePageOnlyWithItsReadFlag()
+{
+    QVERIFY(exec("INSERT INTO comic_info (id, hash, read, currentPage, hasBeenOpened, numPages) VALUES "
+                 "(20, 'h20', 0, 1, 0, 1), (21, 'h21', 0, 1, 0, 1), (22, 'h22', 0, 1, 0, 1), (23, 'h23', 0, 1, 0, 3), "
+                 "(24, 'h24', 0, 1, 0, 1), (25, 'h25', 0, 1, 0, 1)"));
+    QVERIFY(exec("INSERT INTO comic (id, parentId, comicInfoId, fileName, path) VALUES "
+                 "(20, 2, 20, 'p20.cbz', '/Series/p20.cbz'), (21, 2, 21, 'p21.cbz', '/Series/p21.cbz'), "
+                 "(22, 2, 22, 'p22.cbz', '/Series/p22.cbz'), (23, 2, 23, 'p23.cbz', '/Series/p23.cbz'), "
+                 "(24, 2, 24, 'p24.cbz', '/Series/p24.cbz'), (25, 2, 25, 'p25.cbz', '/Series/p25.cbz')"));
+
+    const auto info = [](qulonglong id, int currentPage, bool read) {
+        ComicInfo info;
+        info.hash = QString("h%1").arg(id);
+        info.currentPage = currentPage;
+        info.hasBeenOpened = true;
+        info.read = read;
+        return info;
+    };
+    const auto update = [&info](qulonglong id, int currentPage, bool read) {
+        return ComicProgressUpdate { ComicId(id), info(id, currentPage, read) };
+    };
+    // Android: the next comic, and a finished comic
+    DBHelper::updateFromRemoteClient({ { qulonglong(libraryId), { update(20, 1, false), update(21, 1, true) } } }, true, false);
+    // iOS: the next comic, and the last page of a comic with 3 pages
+    DBHelper::updateFromRemoteClient({ { qulonglong(libraryId), { update(22, 1, false), update(23, 3, false) } } }, false, false);
+    // iOS without a library: the next comic, and a finished comic
+    DBHelper::updateFromRemoteClientWithHash({ info(24, 1, false), info(25, 1, true) });
+
+    QCOMPARE(value("SELECT GROUP_CONCAT(read) FROM (SELECT read FROM comic_info WHERE id >= 20 ORDER BY id)"), QString("0,1,0,1,0,1"));
 }
 
 QTEST_GUILESS_MAIN(ServerV2RoutesTest)

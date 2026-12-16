@@ -54,6 +54,7 @@ enum class FieldType {
 };
 
 // The fields that clients can change. The names are the same as in the item JSON.
+// v2 is frozen: new fields go only to v3.
 const QHash<QString, FieldType> &comicFields()
 {
     static const QHash<QString, FieldType> fields {
@@ -73,15 +74,26 @@ const QHash<QString, FieldType> &folderFields()
     return fields;
 }
 
-bool isValidFileType(const QJsonValue &value)
+bool isIntegerInRange(const QJsonValue &value, int min, int max)
 {
     if (!value.isDouble()) {
         return false;
     }
 
     const auto number = value.toDouble();
-    const auto type = value.toInt(-1);
-    return number == type && type >= static_cast<int>(YACReader::FileType::Comic) && type <= static_cast<int>(YACReader::FileType::Yonkoma);
+    const auto integer = value.toInt(min - 1);
+    return number == integer && integer >= min && integer <= max;
+}
+
+bool isValidValue(FieldType type, const QJsonValue &value)
+{
+    switch (type) {
+    case FieldType::Bool:
+        return value.isBool();
+    case FieldType::FileType:
+        return isIntegerInRange(value, static_cast<int>(YACReader::FileType::Comic), static_cast<int>(YACReader::FileType::Yonkoma));
+    }
+    return false;
 }
 
 YACReader::FileType fileType(const QJsonValue &value)
@@ -102,8 +114,7 @@ std::optional<UpdateResult> validate(const QJsonObject &json, const QHash<QStrin
             return errorResult(400, "Bad Request", QStringLiteral("unknown_field"), it.key());
         }
 
-        const bool valid = field.value() == FieldType::Bool ? it.value().isBool() : isValidFileType(it.value());
-        if (!valid) {
+        if (!isValidValue(field.value(), it.value())) {
             return errorResult(400, "Bad Request", QStringLiteral("invalid_value"), it.key());
         }
     }
@@ -193,8 +204,6 @@ UpdateResult updateFolder(QSqlDatabase &db, int legacyLibraryId, const QUuid &li
 }
 
 } // namespace
-
-ItemUpdateControllerV2::ItemUpdateControllerV2() { }
 
 void ItemUpdateControllerV2::service(HttpRequest &request, HttpResponse &response)
 {

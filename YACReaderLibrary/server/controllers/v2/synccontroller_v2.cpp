@@ -148,6 +148,10 @@ void SyncControllerV2::service(HttpRequest &request, HttpResponse &response)
                     lastTimeOpened = comicInfoProgress.at(5).toULong();
                     info.lastTimeOpened = lastTimeOpened;
 
+                    if (comicInfoProgress.length() >= 7) {
+                        info.read = comicInfoProgress.at(6).toInt();
+                    }
+
                     if (comicInfoProgress.length() >= 9) { // info includes image filters
                         info.lastTimeImageFiltersSet = comicInfoProgress.at(7);
                         info.imageFiltersJson = comicInfoProgress.at(8);

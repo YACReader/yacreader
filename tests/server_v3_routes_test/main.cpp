@@ -6,6 +6,8 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -40,9 +42,26 @@ private slots:
     void coverIsRevalidatedWithItsETag();
     void tagsHaveTheOrderOfTheSidebar();
     void recentHasTheComicsAddedInTheLastDays();
+    void favoritesHaveTheOrderOfTheList();
+    void readingHasTheOpenedComicsThatAreNotRead();
+    void searchHasTheFoldersAndTheComicsOfTheDesktopSearch();
     void listItemsAreTheItemsOfTheSections();
     void coversOutsideTheCoversFolderAreNotFound();
+    void comicRatingChangesOnlyTheRating();
+    void comicRatingOutOfRangeChangesNothing();
+    void comicRatingIsNotInV2();
+    void comicUpdateOfAMissingComicIsNotFound();
+    void folderUpdateChangesTheFolder();
+    void wrongFolderUpdateChangesNothing();
+    void libraryTypeChangesAllFoldersAndComics();
+    void wrongLibraryUpdateChangesNothing();
+    void missingComicsHaveTheirListItemAndAllTheirMetadata();
+    void missingComicsThatAreNotInTheLibraryAreNotFound();
     void folderInfoHasTheComicsAndPlaceholdersOfTheWholeTree();
+    void comicFileIsTheFileOfTheComic();
+    void comicFileRangeContinuesADownload();
+    void comicFileWithoutAFileIsNotFound();
+    void comicFileRangeOfAnotherVersionSendsTheWholeFile();
 
 private:
     bool exec(const QString &sql);
@@ -112,7 +131,7 @@ void ServerV3RoutesTest::versionIsTheVersionOfV3()
     for (const auto &path : { QString("/v3/version"), QString("/v3/version/") }) {
         const auto answer = server->request("GET", path);
         QCOMPARE(answer.status, 200);
-        QCOMPARE(answer.body, QByteArray("3.0"));
+        QCOMPARE(answer.body, QByteArray("3.3"));
     }
     QCOMPARE(server->request("GET", "/v2/version").body, QByteArray("2.3"));
 }
@@ -127,7 +146,7 @@ void ServerV3RoutesTest::unknownRoutesAreNotFound()
 {
     const auto library = QString("/v3/library/%1").arg(libraryId);
     // the routes that stay in v2 are not in v3
-    for (const auto &path : { QString("/v3"), QString("/v3/"), QString("/v3/versions"), QString("/v3/libraries"), library + "/favs", library + "/reading",
+    for (const auto &path : { QString("/v3"), QString("/v3/"), QString("/v3/versions"), QString("/v3/libraries"),
                               library + "/comic/1/fullinfo", QString("/v3/library/77/folder/1/content") }) {
         const auto answer = server->request("GET", path);
         QCOMPARE(answer.status, 404);
@@ -340,6 +359,67 @@ void ServerV3RoutesTest::recentHasTheComicsAddedInTheLastDays()
     QCOMPARE(server->request("POST", library + "/recent").status, 405);
 }
 
+void ServerV3RoutesTest::favoritesHaveTheOrderOfTheList()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    QCOMPARE(itemKeys(items(library + "/favs")), QStringList());
+
+    QVERIFY(exec("INSERT INTO comic_default_reading_list (comic_id, default_reading_list_id, ordering) VALUES (2, 1, 1), (3, 1, 0)"));
+    const auto favorites = items(library + "/favs/");
+    QCOMPARE(itemKeys(favorites), QStringList({ "comic 3", "comic 2" }));
+    QCOMPARE(favorites.at(1).toObject().value("series").toString(), QString("Beta"));
+    QCOMPARE(favorites.at(1).toObject().value("title").toString(), QString("Two"));
+    QCOMPARE(favorites.at(1).toObject().value("universal_number").toString(), QString("2"));
+    QVERIFY(exec("DELETE FROM comic_default_reading_list"));
+
+    QCOMPARE(server->request("GET", "/v3/library/77/favs").status, 404);
+    QCOMPARE(server->request("POST", library + "/favs").status, 405);
+}
+
+void ServerV3RoutesTest::readingHasTheOpenedComicsThatAreNotRead()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    QCOMPARE(itemKeys(items(library + "/reading")), QStringList());
+
+    QVERIFY(exec("UPDATE comic_info SET hasBeenOpened = 1, read = 0, lastTimeOpened = 100 WHERE id = 1"));
+    QVERIFY(exec("UPDATE comic_info SET hasBeenOpened = 1, read = 0, lastTimeOpened = 300 WHERE id = 2"));
+    QVERIFY(exec("UPDATE comic_info SET hasBeenOpened = 1, read = 1, lastTimeOpened = 200 WHERE id = 3"));
+    const auto reading = items(library + "/reading/");
+    QCOMPARE(itemKeys(reading), QStringList({ "comic 2", "comic 1" }));
+    QCOMPARE(reading.at(0).toObject().value("series").toString(), QString("Beta"));
+    QCOMPARE(reading.at(0).toObject().value("title").toString(), QString("Two"));
+    QCOMPARE(reading.at(0).toObject().value("universal_number").toString(), QString("2"));
+    QVERIFY(exec("UPDATE comic_info SET hasBeenOpened = 0, read = 0, lastTimeOpened = NULL"));
+
+    QCOMPARE(server->request("GET", "/v3/library/77/reading").status, 404);
+    QCOMPARE(server->request("POST", library + "/reading").status, 405);
+}
+
+void ServerV3RoutesTest::searchHasTheFoldersAndTheComicsOfTheDesktopSearch()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    const auto search = [&](const QByteArray &body) {
+        const auto answer = server->request("POST", library + "/search", body);
+        if (answer.status != 200 || answer.contentType != "application/json")
+            qWarning() << body << answer.status << answer.contentType;
+        return QJsonDocument::fromJson(answer.body).array();
+    };
+
+    // the folder of the comics that match, then the comics by series, volume, and number
+    const auto results = search("{\"query\":\"beta\"}");
+    QCOMPARE(itemKeys(results), QStringList({ "folder 2", "comic 2", "comic 1" }));
+    QCOMPARE(results.at(1).toObject().value("series").toString(), QString("Beta"));
+    QCOMPARE(results.at(1).toObject().value("title").toString(), QString("Two"));
+    QCOMPARE(results.at(1).toObject().value("universal_number").toString(), QString("2"));
+    // a query that cannot be parsed and a body without a query have no results
+    QCOMPARE(itemKeys(search("{\"query\":\"series:(batman\"}")), QStringList());
+    QCOMPARE(itemKeys(search("{}")), QStringList());
+    QCOMPARE(itemKeys(search("")), QStringList());
+
+    QCOMPARE(server->request("POST", "/v3/library/77/search", "{\"query\":\"beta\"}").status, 404);
+    QCOMPARE(server->request("GET", library + "/search").status, 405);
+}
+
 static QJsonObject itemObject(TestHttpServer &server, const QString &path)
 {
     const auto answer = server.request("GET", path);
@@ -446,6 +526,216 @@ void ServerV3RoutesTest::coversOutsideTheCoversFolderAreNotFound()
     }
 }
 
+static QJsonObject jsonObject(const HttpAnswer &answer)
+{
+    return QJsonDocument::fromJson(answer.body).object();
+}
+
+void ServerV3RoutesTest::comicRatingChangesOnlyTheRating()
+{
+    const auto comic = QString("/v3/library/%1/comic/2").arg(libraryId);
+    const auto fullInfo = QString("/v2/library/%1/comic/2/fullinfo").arg(libraryId);
+    const auto before = jsonObject(server->request("GET", fullInfo));
+
+    const auto answer = server->request("PATCH", comic, R"({"rating":4})");
+    QCOMPARE(answer.status, 200);
+    QCOMPARE(answer.contentType, QString("application/json"));
+    // the body is the full comic JSON
+    auto expected = before;
+    expected["rating"] = 4;
+    QCOMPARE(jsonObject(answer), expected);
+    QCOMPARE(jsonObject(server->request("GET", fullInfo)), expected);
+
+    const auto cleared = server->request("PATCH", comic + "/", R"({"rating":0})");
+    QCOMPARE(cleared.status, 200);
+    QCOMPARE(jsonObject(cleared).value("rating").toInt(), 0);
+
+    QCOMPARE(server->request("PATCH", comic, QByteArray(R"({"rating":)") + QByteArray::number(before.value("rating").toInt()) + "}").status, 200);
+    QCOMPARE(jsonObject(server->request("GET", fullInfo)), before);
+}
+
+void ServerV3RoutesTest::comicRatingOutOfRangeChangesNothing()
+{
+    const auto comic = QString("/v3/library/%1/comic/2").arg(libraryId);
+    const auto fullInfo = QString("/v2/library/%1/comic/2/fullinfo").arg(libraryId);
+    const auto before = jsonObject(server->request("GET", fullInfo));
+
+    for (const auto &body : { R"({"rating":6})", R"({"rating":-1})", R"({"rating":2.5})", R"({"rating":"2"})", R"({"rating":true})", R"({"read":true,"rating":9})" }) {
+        const auto answer = server->request("PATCH", comic, body);
+        QCOMPARE(answer.status, 400);
+        QCOMPARE(jsonObject(answer), QJsonObject({ { "error", "invalid_value" }, { "field", "rating" } }));
+    }
+    QCOMPARE(server->request("PATCH", comic, R"({"rating":2})", { { "Content-Type", "text/plain" } }).status, 415);
+    QCOMPARE(jsonObject(server->request("GET", fullInfo)), before);
+}
+
+// v2 is frozen
+void ServerV3RoutesTest::comicRatingIsNotInV2()
+{
+    const auto answer = server->request("PATCH", QString("/v2/library/%1/comic/2").arg(libraryId), R"({"rating":2})");
+    QCOMPARE(answer.status, 400);
+    QCOMPARE(jsonObject(answer), QJsonObject({ { "error", "unknown_field" }, { "field", "rating" } }));
+}
+
+void ServerV3RoutesTest::comicUpdateOfAMissingComicIsNotFound()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    // comic_info 4 is a deleted comic: it has no comic id
+    const auto answer = server->request("PATCH", library + "/comic/4", R"({"rating":2})");
+    QCOMPARE(answer.status, 404);
+    QCOMPARE(jsonObject(answer), QJsonObject({ { "error", "comic_not_found" } }));
+    QCOMPARE(server->request("PATCH", "/v3/library/77/comic/2", R"({"rating":2})").status, 404);
+    QCOMPARE(server->request("GET", library + "/comic/2").status, 405);
+}
+
+// the same fields, checks and answer as the v2 folder update
+void ServerV3RoutesTest::folderUpdateChangesTheFolder()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    const auto metadata = QString("/v2/library/%1/folder/3/metadata").arg(libraryId);
+    const auto before = jsonObject(server->request("GET", metadata));
+
+    const auto answer = server->request("PATCH", library + "/folder/3", QJsonDocument(QJsonObject { { "finished", !before.value("finished").toBool() }, { "completed", !before.value("completed").toBool() } }).toJson());
+    QCOMPARE(answer.status, 200);
+    QCOMPARE(answer.contentType, QString("application/json"));
+    auto expected = before;
+    expected["finished"] = !before.value("finished").toBool();
+    expected["completed"] = !before.value("completed").toBool();
+    QCOMPARE(jsonObject(answer), expected);
+    QCOMPARE(jsonObject(server->request("GET", metadata)), expected);
+
+    // the type applies to the folder and all its content
+    QCOMPARE(jsonObject(server->request("PATCH", library + "/folder/2/", R"({"file_type":1})")).value("file_type").toInt(), 1);
+    QCOMPARE(jsonObject(server->request("GET", metadata)).value("file_type").toInt(), 1);
+    QCOMPARE(jsonObject(server->request("GET", QString("/v2/library/%1/comic/2/fullinfo").arg(libraryId))).value("file_type").toInt(), 1);
+
+    QCOMPARE(server->request("PATCH", library + "/folder/2", R"({"file_type":0})").status, 200);
+    QCOMPARE(server->request("PATCH", library + "/folder/3", QJsonDocument(QJsonObject { { "finished", before.value("finished") }, { "completed", before.value("completed") } }).toJson()).status, 200);
+    QCOMPARE(jsonObject(server->request("GET", metadata)), before);
+}
+
+void ServerV3RoutesTest::wrongFolderUpdateChangesNothing()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    const auto metadata = QString("/v2/library/%1/folder/3/metadata").arg(libraryId);
+    const auto before = jsonObject(server->request("GET", metadata));
+
+    QCOMPARE(jsonObject(server->request("PATCH", library + "/folder/3", R"({"finished":true,"rating":2})")), QJsonObject({ { "error", "unknown_field" }, { "field", "rating" } }));
+    QCOMPARE(jsonObject(server->request("PATCH", library + "/folder/3", R"({"finished":1})")), QJsonObject({ { "error", "invalid_value" }, { "field", "finished" } }));
+    QCOMPARE(jsonObject(server->request("PATCH", library + "/folder/3", R"({})")), QJsonObject({ { "error", "no_fields" } }));
+    QCOMPARE(server->request("PATCH", library + "/folder/3", R"({"finished":true})", { { "Content-Type", "text/plain" } }).status, 415);
+    const auto missing = server->request("PATCH", library + "/folder/99", R"({"finished":true})");
+    QCOMPARE(missing.status, 404);
+    QCOMPARE(jsonObject(missing), QJsonObject({ { "error", "folder_not_found" } }));
+    QCOMPARE(server->request("PATCH", "/v3/library/77/folder/3", R"({"finished":true})").status, 404);
+    QCOMPARE(server->request("GET", library + "/folder/3").status, 405);
+    QCOMPARE(jsonObject(server->request("GET", metadata)), before);
+}
+
+static QJsonObject withoutEntry(QJsonObject item)
+{
+    for (const auto &key : { "entry_id", "reading_list_id", "last_known_name", "parent_id" })
+        item.remove(key);
+    return item;
+}
+
+void ServerV3RoutesTest::missingComicsHaveTheirListItemAndAllTheirMetadata()
+{
+    QVERIFY(exec("UPDATE comic_info SET writer = 'Writer', synopsis = 'Synopsis', arcNumber = '2', color = 1 WHERE id IN (2, 4)"));
+    QVERIFY(exec("UPDATE comic_info SET rating = 3 WHERE id = 4"));
+    QVERIFY(exec("UPDATE placeholder SET writer = 'Writer', synopsis = 'Synopsis', arcNumber = '2', color = 1 WHERE id = 1"));
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    const auto listItems = items(library + "/reading_list/1/content");
+
+    const auto deleted = server->request("GET", library + "/deleted_comic/4");
+    QCOMPARE(deleted.status, 200);
+    QCOMPARE(deleted.contentType, QString("application/json"));
+    const auto deletedJson = jsonObject(deleted);
+    auto deletedItem = withoutEntry(listItems.at(2).toObject());
+    QCOMPARE(deletedItem.value("type").toString(), QString("deleted_comic"));
+    for (const auto &key : deletedItem.keys())
+        QCOMPARE(deletedJson.value(key), deletedItem.value(key));
+    QCOMPARE(deletedJson.value("rating").toInt(), 3);
+
+    const auto placeholder = server->request("GET", library + "/placeholder/1/");
+    QCOMPARE(placeholder.status, 200);
+    const auto placeholderJson = jsonObject(placeholder);
+    const auto placeholderItem = withoutEntry(listItems.at(1).toObject());
+    QCOMPARE(placeholderItem.value("type").toString(), QString("placeholder"));
+    for (const auto &key : placeholderItem.keys())
+        QCOMPARE(placeholderJson.value(key), placeholderItem.value(key));
+    // a placeholder has no rating and no reading state
+    QVERIFY(!placeholderJson.contains("rating"));
+    QVERIFY(!placeholderJson.contains("current_page"));
+
+    // the descriptive fields have the names and the types of the full comic info
+    const auto comic = jsonObject(server->request("GET", QString("/v2/library/%1/comic/2/fullinfo").arg(libraryId)));
+    for (const auto &key : { "writer", "synopsis", "arc_number", "color", "universal_number" }) {
+        QVERIFY2(comic.contains(key), key);
+        QCOMPARE(deletedJson.value(key).type(), comic.value(key).type());
+        QCOMPARE(placeholderJson.value(key).type(), comic.value(key).type());
+    }
+    QCOMPARE(deletedJson.value("writer").toString(), QString("Writer"));
+    QCOMPARE(placeholderJson.value("synopsis").toString(), QString("Synopsis"));
+    QCOMPARE(placeholderJson.value("arc_number").toString(), QString("2"));
+    QCOMPARE(placeholderJson.value("color").toBool(), true);
+
+    QVERIFY(exec("UPDATE comic_info SET writer = NULL, synopsis = NULL, arcNumber = NULL, color = NULL WHERE id IN (2, 4)"));
+    QVERIFY(exec("UPDATE placeholder SET writer = NULL, synopsis = NULL, arcNumber = NULL, color = NULL WHERE id = 1"));
+}
+
+void ServerV3RoutesTest::missingComicsThatAreNotInTheLibraryAreNotFound()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    QCOMPARE(server->request("GET", library + "/deleted_comic/99").status, 404);
+    QCOMPARE(server->request("GET", library + "/placeholder/99").status, 404);
+    QCOMPARE(server->request("GET", "/v3/library/77/deleted_comic/4").status, 404);
+    QCOMPARE(server->request("GET", "/v3/library/77/placeholder/1").status, 404);
+    QCOMPARE(server->request("POST", library + "/deleted_comic/4").status, 405);
+    QCOMPARE(server->request("PATCH", library + "/placeholder/1", R"({"rating":2})").status, 405);
+}
+
+void ServerV3RoutesTest::libraryTypeChangesAllFoldersAndComics()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    const auto v2Library = QString("/v2/library/%1").arg(libraryId);
+    YACReaderLibraries libraries;
+    libraries.load();
+
+    const auto answer = server->request("PATCH", library, R"({"file_type":2})");
+    QCOMPARE(answer.status, 200);
+    QCOMPARE(answer.contentType, QString("application/json"));
+    QCOMPARE(jsonObject(answer), QJsonObject({ { "library_id", QString::number(libraryId) }, { "library_uuid", libraries.getLibraryIdFromLegacyId(libraryId).toString() }, { "file_type", 2 } }));
+    for (const auto &folder : { "1", "2", "3", "4", "5" })
+        QCOMPARE(jsonObject(server->request("GET", v2Library + "/folder/" + folder + "/metadata")).value("file_type").toInt(), 2);
+    for (const auto &comic : { "1", "2", "3" })
+        QCOMPARE(jsonObject(server->request("GET", v2Library + "/comic/" + comic + "/fullinfo")).value("file_type").toInt(), 2);
+    // missing comics too, as in YACReaderLibrary
+    QCOMPARE(jsonObject(server->request("GET", library + "/deleted_comic/4")).value("file_type").toInt(), 2);
+
+    QCOMPARE(jsonObject(server->request("PATCH", library + "/", R"({"file_type":0})")).value("file_type").toInt(), 0);
+    QCOMPARE(jsonObject(server->request("GET", v2Library + "/comic/2/fullinfo")).value("file_type").toInt(), 0);
+}
+
+void ServerV3RoutesTest::wrongLibraryUpdateChangesNothing()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    const auto rootFolder = QString("/v2/library/%1/folder/1/metadata").arg(libraryId);
+
+    for (const auto &body : { R"({"file_type":5})", R"({"file_type":-1})", R"({"file_type":1.5})", R"({"file_type":"1"})", R"({"file_type":true})" }) {
+        const auto answer = server->request("PATCH", library, body);
+        QCOMPARE(answer.status, 400);
+        QCOMPARE(jsonObject(answer), QJsonObject({ { "error", "invalid_value" }, { "field", "file_type" } }));
+    }
+    QCOMPARE(jsonObject(server->request("PATCH", library, R"({"file_type":1,"finished":true})")), QJsonObject({ { "error", "unknown_field" }, { "field", "finished" } }));
+    QCOMPARE(jsonObject(server->request("PATCH", library, R"({})")), QJsonObject({ { "error", "no_fields" } }));
+    QCOMPARE(jsonObject(server->request("PATCH", library, R"([1])")), QJsonObject({ { "error", "invalid_json" } }));
+    QCOMPARE(server->request("PATCH", library, R"({"file_type":1})", { { "Content-Type", "text/plain" } }).status, 415);
+    QCOMPARE(server->request("PATCH", "/v3/library/77", R"({"file_type":1})").status, 404);
+    QCOMPARE(server->request("GET", library).status, 405);
+    QCOMPARE(jsonObject(server->request("GET", rootFolder)).value("file_type").toInt(), 0);
+}
+
 // adds comics and placeholders to the subfolders, so it runs last
 void ServerV3RoutesTest::folderInfoHasTheComicsAndPlaceholdersOfTheWholeTree()
 {
@@ -473,6 +763,92 @@ void ServerV3RoutesTest::folderInfoHasTheComicsAndPlaceholdersOfTheWholeTree()
     QCOMPARE(server->request("GET", library + "/folder/99/info").status, 404);
     QCOMPARE(server->request("GET", "/v3/library/77/folder/2/info").status, 404);
     QCOMPARE(server->request("POST", library + "/folder/2/info").status, 405);
+}
+
+// larger than one chunk of the controller
+static QByteArray writeComicFile(const QString &path, int size = 200000)
+{
+    QByteArray content;
+    for (int i = 0; i < size; i++)
+        content.append(char(i % 251));
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(content) != content.size())
+        return { };
+    return content;
+}
+
+void ServerV3RoutesTest::comicFileIsTheFileOfTheComic()
+{
+    const auto content = writeComicFile(libraryPath + "/Series/c1.cbz");
+    QVERIFY(!content.isEmpty());
+    const auto path = QString("/v3/library/%1/comic/1/file").arg(libraryId);
+
+    const auto answer = server->request("GET", path);
+    QCOMPARE(answer.status, 200);
+    QCOMPARE(answer.contentType, QString("application/octet-stream"));
+    QVERIFY(answer.hasContentLength);
+    QCOMPARE(answer.body, content);
+    QCOMPARE(server->request("POST", path).status, 405);
+}
+
+void ServerV3RoutesTest::comicFileRangeContinuesADownload()
+{
+    const auto content = writeComicFile(libraryPath + "/Series/c1.cbz");
+    QVERIFY(!content.isEmpty());
+    const auto path = QString("/v3/library/%1/comic/1/file").arg(libraryId);
+
+    const auto rest = server->request("GET", path, { }, { { "Range", "bytes=70000-" } });
+    QCOMPARE(rest.status, 206);
+    QCOMPARE(rest.contentRange, QByteArray("bytes 70000-199999/200000"));
+    QCOMPARE(rest.body, content.mid(70000));
+
+    const auto part = server->request("GET", path, { }, { { "Range", "bytes=10-19" } });
+    QCOMPARE(part.status, 206);
+    QCOMPARE(part.body, content.mid(10, 10));
+
+    const auto after = server->request("GET", path, { }, { { "Range", "bytes=200000-" } });
+    QCOMPARE(after.status, 416);
+    QCOMPARE(after.contentRange, QByteArray("bytes */200000"));
+
+    // a range that is not used gives the whole file
+    const auto suffix = server->request("GET", path, { }, { { "Range", "bytes=-100" } });
+    QCOMPARE(suffix.status, 200);
+    QCOMPARE(suffix.body, content);
+}
+
+void ServerV3RoutesTest::comicFileWithoutAFileIsNotFound()
+{
+    const auto library = QString("/v3/library/%1").arg(libraryId);
+    // the comic of the DB without its file on disk, a deleted comic, a comic that is not in the DB, a library that is not there
+    QFile::remove(libraryPath + "/Series/c2.cbz");
+    QCOMPARE(server->request("GET", library + "/comic/2/file").status, 404);
+    QCOMPARE(server->request("GET", library + "/comic/4/file").status, 404);
+    QCOMPARE(server->request("GET", library + "/comic/99/file").status, 404);
+    QCOMPARE(server->request("GET", "/v3/library/77/comic/1/file").status, 404);
+}
+
+// a client continues a download with the ETag of its first answer
+void ServerV3RoutesTest::comicFileRangeOfAnotherVersionSendsTheWholeFile()
+{
+    const auto content = writeComicFile(libraryPath + "/Series/c1.cbz");
+    QVERIFY(!content.isEmpty());
+    const auto path = QString("/v3/library/%1/comic/1/file").arg(libraryId);
+
+    const auto first = server->request("GET", path);
+    QVERIFY(!first.etag.isEmpty());
+
+    const auto same = server->request("GET", path, { }, { { "Range", "bytes=70000-" }, { "If-Range", first.etag } });
+    QCOMPARE(same.status, 206);
+    QCOMPARE(same.etag, first.etag);
+    QCOMPARE(same.body, content.mid(70000));
+
+    const auto replaced = writeComicFile(libraryPath + "/Series/c1.cbz", 150000);
+    QVERIFY(!replaced.isEmpty());
+    const auto other = server->request("GET", path, { }, { { "Range", "bytes=70000-" }, { "If-Range", first.etag } });
+    QCOMPARE(other.status, 200);
+    QVERIFY(other.etag != first.etag);
+    QCOMPARE(other.body, replaced);
 }
 
 QTEST_GUILESS_MAIN(ServerV3RoutesTest)

@@ -21,6 +21,7 @@ struct HttpAnswer {
     QByteArray body;
     QByteArray etag;
     QByteArray cacheControl;
+    QByteArray contentRange;
     bool hasContentLength = false;
 };
 

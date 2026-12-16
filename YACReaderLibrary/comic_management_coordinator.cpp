@@ -362,6 +362,14 @@ void ComicManagementCoordinator::setSelectedComicsUnread()
     emit currentComicViewUpdateRequested();
 }
 
+void ComicManagementCoordinator::setComicRead(qulonglong libraryId, const ComicDB &comic)
+{
+    auto info = comic.info;
+    info.read = true;
+    DBHelper::update(libraryId, info);
+    emit rootContinueReadingReloadRequested();
+}
+
 void ComicManagementCoordinator::setComicUnread(qulonglong libraryId, const ComicDB &comic)
 {
     auto info = comic.info;
@@ -475,7 +483,7 @@ void ComicManagementCoordinator::saveSelectedCoversTo()
         if (name.isEmpty())
             name = comic.data(ComicModel::LastKnownNameRole).toString();
         if (name.isEmpty())
-            name = comic.data(ComicModel::ReadableTitle).toString();
+            name = comic.data(ComicModel::FullTitleOrFileNameRole).toString();
         const auto destination = QDir(destinationFolder).filePath(name + ".jpg");
 
         QLOG_DEBUG() << "From : " << origin;

@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSqlDatabase>
@@ -19,6 +20,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <filesystem>
 #include <functional>
 #include <memory>
 
@@ -108,13 +110,19 @@ private slots:
     void folderUpdateDeletesTheMissingComicsOfRemovedFolders();
     void updateGivesANewFileItsMissingComic();
     void folderUpdateGivesANewFileItsMissingComic();
+    void updateKeepsTheRowsAfterANewNumberedName();
+    void updateTakesAChangedNameAsANewFile();
+    void updateDoesNotEnterALoopOfLinks();
+    void folderUpdateDoesNotEnterALoopOfLinks();
 
 private:
     std::unique_ptr<QTemporaryDir> root;
     QString source;
+    QStringList links;
 
     bool writeComic(const QString &relativePath, const QColor &color, int padding = 0);
     bool removePath(const QString &relativePath);
+    bool linkFolder(const QString &relativePath, const QString &relativeTarget);
     bool scan(bool create);
     bool scanFolder(const QString &relativePath);
     // the placeholders 5 (cover key5, in /c/d), 6 (in /c/d and /b), and 7 (cover key7, in /c/d and a reading list)
@@ -144,6 +152,11 @@ void LibraryScanTest::init()
 
 void LibraryScanTest::cleanup()
 {
+    // without the links, the removal of the folder does not follow a loop
+    for (const auto &link : std::as_const(links)) {
+        QVERIFY(QFile::remove(link) || QDir().rmdir(link));
+    }
+    links.clear();
     root.reset();
 }
 
@@ -164,6 +177,21 @@ bool LibraryScanTest::removePath(const QString &relativePath)
 {
     const QFileInfo info(source + "/" + relativePath);
     return info.isDir() ? QDir(info.absoluteFilePath()).removeRecursively() : QFile::remove(info.absoluteFilePath());
+}
+
+// a junction on Windows, a symbolic link there needs privileges
+bool LibraryScanTest::linkFolder(const QString &relativePath, const QString &relativeTarget)
+{
+    const auto path = QDir::toNativeSeparators(source + "/" + relativePath);
+    const auto target = QDir::toNativeSeparators(QDir::cleanPath(source + "/" + relativeTarget));
+    links.append(path);
+#ifdef Q_OS_WIN
+    return QProcess::execute("cmd", { "/c", "mklink", "/J", path, target }) == 0;
+#else
+    std::error_code error;
+    std::filesystem::create_directory_symlink(target.toStdString(), path.toStdString(), error);
+    return !error;
+#endif
 }
 
 bool LibraryScanTest::scan(bool create)
@@ -609,6 +637,82 @@ void LibraryScanTest::folderUpdateGivesANewFileItsMissingComic()
 
     QCOMPARE(value("SELECT ci.number FROM comic c INNER JOIN comic_info ci ON ci.id = c.comicInfoId WHERE c.path = '/c/d/Dee #2.cbz'"), QString("2"));
     QCOMPARE(rows("SELECT COUNT(*) FROM placeholder"), QStringList({ "0" }));
+}
+
+// "9" sorts before "10", so a new "9" must not make the rows of "10" and "11" look missing
+void LibraryScanTest::updateKeepsTheRowsAfterANewNumberedName()
+{
+    QVERIFY(writeComic("n/Comic 10.cbz", Qt::darkRed));
+    QVERIFY(writeComic("n/Comic 11.cbz", Qt::darkGreen));
+    QVERIFY(writeComic("v/Vol 10/x.cbz", Qt::darkCyan));
+    QVERIFY(scan(false));
+    QVERIFY(withDatabase([](QSqlDatabase &db) {
+        QSqlQuery query(db);
+        return query.exec("INSERT INTO comic_default_reading_list (default_reading_list_id, comic_id, ordering) "
+                          "SELECT 1, id, 0 FROM comic WHERE path = '/n/Comic 10.cbz'");
+    }));
+    const auto keptComics = rows("SELECT id, path FROM comic WHERE path LIKE '/n/%' OR path LIKE '/v/%' ORDER BY path");
+    const auto keptFolders = rows("SELECT id, path FROM folder WHERE path LIKE '/n%' OR path LIKE '/v%' ORDER BY path");
+    QCOMPARE(keptComics.size(), 3);
+
+    QVERIFY(writeComic("n/Comic 9.cbz", Qt::darkMagenta));
+    QVERIFY(writeComic("v/Vol 9/y.cbz", Qt::darkYellow));
+    QVERIFY(scan(false));
+
+    QCOMPARE(rows("SELECT id, path FROM comic WHERE path IN ('/n/Comic 10.cbz', '/n/Comic 11.cbz', '/v/Vol 10/x.cbz') ORDER BY path"), keptComics);
+    QCOMPARE(rows("SELECT id, path FROM folder WHERE path IN ('/n', '/v', '/v/Vol 10') ORDER BY path"), keptFolders);
+    QCOMPARE(rows("SELECT c.path FROM comic_default_reading_list f INNER JOIN comic c ON c.id = f.comic_id"), QStringList({ "/n/Comic 10.cbz" }));
+    QCOMPARE(rows("SELECT path FROM comic WHERE path IN ('/n/Comic 9.cbz', '/v/Vol 9/y.cbz') ORDER BY path"),
+             QStringList({ "/n/Comic 9.cbz", "/v/Vol 9/y.cbz" }));
+}
+
+// the rows must get the new path, the desktop opens the file with it
+void LibraryScanTest::updateTakesAChangedNameAsANewFile()
+{
+    QVERIFY(removePath("a.cbz"));
+    QVERIFY(writeComic("A.cbz", Qt::red));
+    QVERIFY(removePath("b/b1.cbz"));
+    QVERIFY(writeComic("b/b01.cbz", Qt::green));
+    QVERIFY(scan(false));
+
+    QCOMPARE(rows(comicsWithFolders), QStringList({
+                                              "/A.cbz|/",
+                                              "/b.cbz|/",
+                                              "/b/b01.cbz|/b",
+                                              "/b/b2.cbz|/b",
+                                              "/c/d/d1.cbz|/c/d",
+                                              "/z.cbz|/",
+                                      }));
+}
+
+// the folders of a link are added, but not a folder inside a loop of links
+void LibraryScanTest::updateDoesNotEnterALoopOfLinks()
+{
+    QVERIFY(linkFolder("b/up", "."));
+    QVERIFY(linkFolder("e", "b"));
+    QVERIFY(scan(false));
+
+    QCOMPARE(rows(comicsWithFolders), QStringList({
+                                              "/a.cbz|/",
+                                              "/b.cbz|/",
+                                              "/b/b1.cbz|/b",
+                                              "/b/b2.cbz|/b",
+                                              "/c/d/d1.cbz|/c/d",
+                                              "/e/b1.cbz|/e",
+                                              "/e/b2.cbz|/e",
+                                              "/z.cbz|/",
+                                      }));
+    QCOMPARE(rows(folders), QStringList({ "/b|2", "/c|1", "/c/d|1", "/e|2" }));
+}
+
+// the parents of the updated folder are part of a loop
+void LibraryScanTest::folderUpdateDoesNotEnterALoopOfLinks()
+{
+    QVERIFY(linkFolder("b/up", "."));
+    QVERIFY(scanFolder("b"));
+
+    QCOMPARE(rows(folders), QStringList({ "/b|2", "/c|1", "/c/d|1" }));
+    QCOMPARE(value("SELECT COUNT(*) FROM comic"), QString("6"));
 }
 
 QTEST_GUILESS_MAIN(LibraryScanTest)

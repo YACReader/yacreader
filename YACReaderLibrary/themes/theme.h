@@ -7,6 +7,9 @@
 #include "yacreader_icon.h"
 
 #include <QJsonObject>
+#include <QVersionNumber>
+
+inline const QVersionNumber minimumThemeVersion { 10, 6, 0 };
 
 struct MetadataScraperDialogThemeTemplates {
     QString defaultLabelQSS = "QLabel {color:%1; font-size:12px;font-family:Arial;}";
@@ -433,22 +436,46 @@ struct ComicsViewToolbarTheme {
     QIcon smallGridZoomIcon;
 };
 
+// Settings, server and help, on the sidebar part of the header
+struct SidebarButtonsTheme {
+    QColor hoverColor;
+    QColor pressedColor;
+
+    // Icons (contain both Normal and Disabled states)
+    QIcon settingsIcon;
+    QIcon serverIcon;
+    QIcon helpIcon;
+};
+
+// Grid, flow and info segments
+struct ViewModeSelectorTheme {
+    QColor backgroundColor;
+    QColor hoverColor;
+    QColor pressedColor;
+    QColor checkedColor;
+    QColor iconColor;
+
+    // Icons (contain Normal and Disabled states, each in Off and On)
+    QIcon gridIcon;
+    QIcon flowIcon;
+    QIcon infoIcon;
+};
+
 struct MainToolbarTheme {
     QColor backgroundColor;
     QColor folderNameColor;
     QColor iconColor;
-    QColor sidebarIconColor; // Settings, server and help sit on the sidebar color
+    QColor iconDisabledColor;
+    QColor buttonHoverColor;
+    QColor buttonPressedColor;
 
     // Icons (contain both Normal and Disabled states)
     QIcon backIcon;
     QIcon forwardIcon;
-    QIcon settingsIcon;
-    QIcon serverIcon;
-    QIcon helpIcon;
-    QIcon gridIcon;
-    QIcon flowIcon;
-    QIcon infoIcon;
     QIcon fullscreenIcon;
+
+    SidebarButtonsTheme sidebarButtons;
+    ViewModeSelectorTheme viewModeSelector;
 };
 
 struct MetadataScraperDialogTheme {

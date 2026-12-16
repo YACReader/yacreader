@@ -20,7 +20,9 @@
 #include <QtCore>
 
 #include <atomic>
+#include <filesystem>
 #include <optional>
+#include <vector>
 
 enum class ReplaceComicResult {
     NotInserted, // the new file can't be read: keep the old comic
@@ -64,6 +66,9 @@ private:
         bool inDatabase;
     };
     QList<ScanFolder> _currentPathFolders; // lista de folders en el orden en el que están siendo explorados, el último es el folder actual
+    std::vector<std::filesystem::path> _currentCanonicalPaths; // the folders of the current path with the links resolved
+    // false when the folder is already in the current path: a loop of links
+    bool enterFolder(const QDir &dir);
     // recursive method
     void create(QDir currentDirectory);
     void update(QDir currentDirectory);

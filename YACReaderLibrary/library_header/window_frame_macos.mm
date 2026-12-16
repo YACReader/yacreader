@@ -1,5 +1,6 @@
 #include "header_model.h"
 #include "library_header.h"
+#include "theme.h"
 #include "window_frame.h"
 
 #include <QAction>
@@ -158,11 +159,6 @@ QString itemLabel(const QAction *action)
     return action->text().isEmpty() ? action->toolTip() : action->text();
 }
 
-NSColor *toNSColor(const QColor &color)
-{
-    return [NSColor colorWithSRGBRed:color.redF() green:color.greenF() blue:color.blueF() alpha:color.alphaF()];
-}
-
 } // namespace
 
 // Traffic lights stay native (never drawn by us). The header parts paint the
@@ -269,12 +265,15 @@ public:
         toolbar.delegate = nil;
     }
 
-    void setColors(const FrameColors &colors) override
+    void applyTheme(const Theme &theme) override
     {
         NSWindow *nsWindow = this->nsWindow();
-        const bool dark = colors.headerBackground.lightnessF() < 0.5;
+        const bool dark = theme.mainToolbar.backgroundColor.lightnessF() < 0.5;
         nsWindow.appearance = [NSAppearance appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
-        nsWindow.backgroundColor = toNSColor(colors.contentBackground);
+
+        // The window background is never visible: Qt's view covers it. Set it again if some case shows it.
+        // const QColor background = theme.gridAndInfoView.backgroundColor;
+        // nsWindow.backgroundColor = [NSColor colorWithSRGBRed:background.redF() green:background.greenF() blue:background.blueF() alpha:background.alphaF()];
     }
 
     // The search is on the trailing edge, where macOS apps put it. The sidebar
