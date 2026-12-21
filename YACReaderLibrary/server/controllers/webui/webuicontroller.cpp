@@ -504,7 +504,7 @@ void WebUIController::renderStatusPage(HttpRequest &request, HttpResponse &respo
     statusPage.enableWarnings();
     statusPage.setVariable("os.name", QSysInfo::prettyProductName().toHtmlEscaped());
     statusPage.setVariable("os.port", requestPort(request));
-    statusPage.setVariable("server.version", SERVER_VERSION_NUMBER);
+    statusPage.setVariable("server.version", SERVER_V3_VERSION_NUMBER);
     statusPage.setVariable("yr.version", VERSION);
 
     const QStringList addresses = connectAddresses(request);
@@ -665,7 +665,7 @@ void WebUIController::renderLibraryBrowser(HttpRequest &request,
     browserPage.setVariable("browser.view", initialView.toHtmlEscaped());
     browserPage.setVariable("browser.item.id", QString::number(initialItemId));
     browserPage.setVariable("os.port", requestPort(request));
-    browserPage.setVariable("server.version", SERVER_VERSION_NUMBER);
+    browserPage.setVariable("server.version", SERVER_V3_VERSION_NUMBER);
 
     response.write(browserPage.toUtf8(), true);
 }
@@ -908,7 +908,7 @@ void WebUIController::renderSettingsPage(HttpRequest &request, HttpResponse &res
 
     settingsPage.enableWarnings();
     settingsPage.setVariable("os.port", requestPort(request));
-    settingsPage.setVariable("server.version", SERVER_VERSION_NUMBER);
+    settingsPage.setVariable("server.version", SERVER_V3_VERSION_NUMBER);
     settingsPage.setVariable("server.time", QTime::currentTime().toString(QStringLiteral("HH:mm")));
     settingsPage.setVariable("csrf.token", QString::fromUtf8(settingsCsrfToken()).toHtmlEscaped());
     settingsPage.setVariable("import.checked", checkedAttribute(importComicInfo));
