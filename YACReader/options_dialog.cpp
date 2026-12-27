@@ -56,9 +56,11 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     languageBox->setLayout(languageLayout);
 
     QGroupBox *displayBox = new QGroupBox(tr("Display"));
-    auto displayLayout = new QHBoxLayout();
+    auto displayLayout = new QVBoxLayout();
     showTimeInInformationLabel = new QCheckBox(tr("Show time in current page information label"));
     displayLayout->addWidget(showTimeInInformationLabel);
+    showPageSlider = new QCheckBox(tr("Show page slider at the bottom"));
+    displayLayout->addWidget(showPageSlider);
     displayBox->setLayout(displayLayout);
 
     QGroupBox *magnifyingGlassBox = new QGroupBox(tr("Magnifying glass"));
@@ -357,6 +359,11 @@ void OptionsDialog::showColorDialog()
     updateColor(color);
 }
 
+void OptionsDialog::setShowPageSlider(bool show)
+{
+    showPageSlider->setChecked(show);
+}
+
 void OptionsDialog::saveOptions()
 {
     settings->setValue(GO_TO_FLOW_SIZE, QSize(static_cast<int>(slideSize->sliderPosition() / SLIDE_ASPECT_RATIO), slideSize->sliderPosition()));
@@ -364,6 +371,7 @@ void OptionsDialog::saveOptions()
     settings->setValue(PATH, pathEdit->text());
 
     Configuration::getConfiguration().setShowTimeInInformation(showTimeInInformationLabel->isChecked());
+    Configuration::getConfiguration().setShowPageSlider(showPageSlider->isChecked());
 
     Configuration::getConfiguration().setMagnifyingGlassCircular(circularMagnifyingGlass->isChecked());
     Configuration::getConfiguration().setMagnifyingGlassRing(magnifyingGlassRing->isChecked());
@@ -425,6 +433,7 @@ void OptionsDialog::restoreOptions(QSettings *settings)
     languageCombo->setCurrentIndex(languageIndex);
 
     showTimeInInformationLabel->setChecked(Configuration::getConfiguration().getShowTimeInInformation());
+    setShowPageSlider(Configuration::getConfiguration().getShowPageSlider());
 
     circularMagnifyingGlass->setChecked(Configuration::getConfiguration().getMagnifyingGlassCircular());
     magnifyingGlassRing->setChecked(Configuration::getConfiguration().getMagnifyingGlassRing());

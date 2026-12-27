@@ -427,6 +427,12 @@
         <translation>Toon de tijd in het informatielabel van de huidige pagina</translation>
     </message>
     <message>
+        <location filename="main_window_viewer.cpp" line="614"/>
+        <location filename="options_dialog.cpp" line="62"/>
+        <source>Show page slider at the bottom</source>
+        <translation>Schuifregelaar voor paginakeuze onderaan tonen</translation>
+    </message>
+    <message>
         <location filename="options_dialog.cpp" line="64"/>
         <source>Magnifying glass</source>
         <translation>Vergrootglas</translation>

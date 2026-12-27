@@ -39,6 +39,8 @@ qt_add_executable(YACReader WIN32
     page_label_widget.cpp
     goto_flow_toolbar.h
     goto_flow_toolbar.cpp
+    page_slider.h
+    page_slider.cpp
     width_slider.h
     width_slider.cpp
     notifications_label_widget.h
@@ -100,6 +102,8 @@ set(yacreader_image_files
     ${PROJECT_SOURCE_DIR}/images/viewer_toolbar/doubleMangaPage.svg
     ${PROJECT_SOURCE_DIR}/images/viewer_toolbar/fitToPage.svg
     ${PROJECT_SOURCE_DIR}/images/viewer_toolbar/flow.svg
+    ${PROJECT_SOURCE_DIR}/images/viewer_toolbar/pageSlider.svg
+    ${PROJECT_SOURCE_DIR}/images/viewer_toolbar/pageSlider_18x18.svg
     ${PROJECT_SOURCE_DIR}/images/viewer_toolbar/full.svg
     ${PROJECT_SOURCE_DIR}/images/viewer_toolbar/goto.svg
     ${PROJECT_SOURCE_DIR}/images/viewer_toolbar/help.svg

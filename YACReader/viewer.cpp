@@ -462,6 +462,7 @@ void Viewer::goTo(unsigned int page)
         continuousViewModel->setAnchorPage(static_cast<int>(page));
         render->goTo(page);
         scrollToCurrentContinuousPage();
+        updateInformation();
         return;
     }
 
@@ -1398,6 +1399,8 @@ void Viewer::updateInformation()
             pagesInformation = render->getCurrentPagesInformation();
         }
 
+        emit readingProgressChanged(getIndex(), render->numPages(), pagesInformation, doubleMangaPage);
+
         auto displayTime = Configuration::getConfiguration().getShowTimeInInformation();
         if (displayTime) {
             informationLabel->setText(pagesInformation + " - " + QTime::currentTime().toString("HH:mm"));
@@ -1570,6 +1573,7 @@ void Viewer::doublePageSwitch()
     doublePage = !doublePage;
     render->doublePageSwitch();
     Configuration::getConfiguration().setDoublePage(doublePage);
+    updateInformation();
 }
 
 void Viewer::setContinuousScrollImpl(bool enabled, bool persistSettings)
@@ -1805,6 +1809,7 @@ void Viewer::setMangaModeImpl(bool manga, bool persistSettings)
 
     render->setManga(manga);
     goToFlow->setFlowRightToLeft(doubleMangaPage);
+    updateInformation();
 }
 
 void Viewer::setMangaWithoutStoringSetting(bool manga)

@@ -158,6 +158,7 @@ private:
     QAction *increasePageZoomAction;
     QAction *decreasePageZoomAction;
     QAction *showFlowAction;
+    QAction *showPageSliderAction;
 
     QAction *showEditShortcutsAction;
 

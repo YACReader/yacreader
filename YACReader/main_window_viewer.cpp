@@ -8,6 +8,7 @@
 #include "edit_shortcuts_dialog.h"
 #include "help_about_dialog.h"
 #include "options_dialog.h"
+#include "page_slider.h"
 #include "qnaturalsorting.h"
 #include "shortcuts_manager.h"
 #include "theme_manager.h"
@@ -33,7 +34,9 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QStandardPaths>
+#include <QStatusBar>
 #include <QToolButton>
 
 #include <algorithm>
@@ -243,6 +246,7 @@ void MainWindowViewer::setupUI()
         if (viewer->magnifyingGlassIsVisible())
             setMglassActionsEnabled(true);
         setLoadedComicActionsEnabled(true);
+        viewer->updateInformation();
     });
     connect(viewer, &Viewer::magnifyingGlassVisibilityChanged, this, &MainWindowViewer::setMglassActionsEnabled);
     connect(viewer, &Viewer::reset, this, &MainWindowViewer::processReset);
@@ -252,6 +256,15 @@ void MainWindowViewer::setupUI()
     connect(viewer, &Viewer::openPreviousComic, this, &MainWindowViewer::openPreviousComic);
 
     setCentralWidget(viewer);
+
+    auto *bar = statusBar();
+    bar->setSizeGripEnabled(false);
+    bar->hide();
+    auto *pageSlider = new PageSlider(bar);
+    bar->addPermanentWidget(pageSlider, 1);
+    connect(viewer, &Viewer::readingProgressChanged, pageSlider, &PageSlider::setReadingProgress);
+    connect(pageSlider, &PageSlider::goToPage, viewer, &Viewer::goTo);
+
     QScreen *screen = window()->screen();
     if (screen == nullptr) {
         screen = QApplication::screens().constFirst();
@@ -598,6 +611,19 @@ void MainWindowViewer::createActions()
     showFlowAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(SHOW_FLOW_ACTION_Y));
     connect(showFlowAction, &QAction::triggered, viewer, &Viewer::goToFlowSwitch);
 
+    showPageSliderAction = new QAction(OptionsDialog::tr("Show page slider at the bottom"), this);
+    showPageSliderAction->setCheckable(true);
+    showPageSliderAction->setChecked(Configuration::getConfiguration().getShowPageSlider());
+    connect(showPageSliderAction, &QAction::toggled, this, [this](bool show) {
+        Configuration::getConfiguration().setShowPageSlider(show);
+        optionsDialog->setShowPageSlider(show);
+        statusBar()->setVisible(show && statusBar()->isEnabled());
+        viewer->updateInformation();
+    });
+    connect(optionsDialog, &YACReaderOptionsDialog::optionsChanged, this, [this] {
+        showPageSliderAction->setChecked(Configuration::getConfiguration().getShowPageSlider());
+    });
+
     showEditShortcutsAction = new QAction(tr("Edit shortcuts"), this);
     showEditShortcutsAction->setData(SHOW_EDIT_SHORTCUTS_ACTION_Y);
     showEditShortcutsAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(SHOW_EDIT_SHORTCUTS_ACTION_Y));
@@ -658,6 +684,7 @@ void MainWindowViewer::createToolBars()
     comicToolBar->addAction(wrappedToolbarAction(goToPageOnTheLeftAction));
     comicToolBar->addAction(wrappedToolbarAction(goToPageOnTheRightAction));
     comicToolBar->addAction(wrappedToolbarAction(goToPageAction));
+    comicToolBar->addAction(wrappedToolbarAction(showPageSliderAction));
 
     comicToolBar->addSeparator();
 
@@ -1722,6 +1749,8 @@ void MainWindowViewer::setMglassActionsEnabled(bool enabled)
 
 void MainWindowViewer::setLoadedComicActionsEnabled(bool enabled)
 {
+    statusBar()->setEnabled(enabled);
+    statusBar()->setVisible(enabled && showPageSliderAction->isChecked());
     for (auto *a : std::as_const(loadedComicActions))
         a->setEnabled(enabled);
 }
@@ -1777,6 +1806,7 @@ void MainWindowViewer::applyTheme(const Theme &theme)
     setIcon(fitToPageAction, toolbarTheme.fitToPageAction, toolbarTheme.fitToPageAction18x18);
     setIcon(continuousScrollAction, toolbarTheme.continuousScrollAction, toolbarTheme.continuousScrollAction18x18);
     setIcon(showFlowAction, toolbarTheme.showFlowAction, toolbarTheme.showFlowAction18x18);
+    setIcon(showPageSliderAction, toolbarTheme.showPageSliderAction, toolbarTheme.showPageSliderAction18x18);
 }
 
 void MainWindowViewer::dropEvent(QDropEvent *event)

@@ -367,6 +367,12 @@
         <translation>Mostra l&apos;ora nell&apos;etichetta delle informazioni della pagina corrente</translation>
     </message>
     <message>
+        <location filename="main_window_viewer.cpp" line="614"/>
+        <location filename="options_dialog.cpp" line="62"/>
+        <source>Show page slider at the bottom</source>
+        <translation>Mostra in basso il cursore per selezionare la pagina</translation>
+    </message>
+    <message>
         <location filename="options_dialog.cpp" line="64"/>
         <source>Magnifying glass</source>
         <translation>Lente d&apos;ingrandimento</translation>

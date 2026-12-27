@@ -327,6 +327,12 @@
         <translation>현재 페이지 정보 라벨에 시간 표시</translation>
     </message>
     <message>
+        <location filename="main_window_viewer.cpp" line="614"/>
+        <location filename="options_dialog.cpp" line="62"/>
+        <source>Show page slider at the bottom</source>
+        <translation>하단에 페이지 이동 슬라이더 표시</translation>
+    </message>
+    <message>
         <location filename="options_dialog.cpp" line="64"/>
         <source>Magnifying glass</source>
         <translation>돋보기</translation>
