@@ -1192,6 +1192,11 @@ void LibraryWindow::showImportComicsInfo()
     importComicsInfoDialog->open();
 }
 
+void LibraryWindow::restoreWindow()
+{
+    trayIconController->showWindow();
+}
+
 void LibraryWindow::closeEvent(QCloseEvent *event)
 {
     if (!trayIconController->handleCloseToTrayIcon(event)) {

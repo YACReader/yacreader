@@ -4,6 +4,10 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 
 ## 10.6.1
 
+### YACReaderLibrary
+
+* Bring the app to the foreground if it's running and it's launched again.
+
 ### WebUI
 
 * Fix the server version shown in the pages, it was the version of the old v2 API instead of the v3 API.

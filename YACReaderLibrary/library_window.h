@@ -190,6 +190,7 @@ public:
     QString searchText() const;
 
 public slots:
+    void restoreWindow();
     void checkEmptyFolder();
     void loadLibraries();
     void reloadCurrentLibrary();

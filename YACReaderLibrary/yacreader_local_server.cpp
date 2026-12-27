@@ -5,9 +5,13 @@
 #include "db_helper.h"
 #include "yacreader_global.h"
 
+#include <QDeadlineTimer>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QPointer>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 
 using namespace YACReader;
 
@@ -45,6 +49,7 @@ void YACReaderLocalServer::sendResponse()
     auto worker = new YACReaderClientConnectionWorker(clientConnection);
     if (worker != 0) {
         clientConnection->moveToThread(worker);
+        connect(worker, &YACReaderClientConnectionWorker::activationRequested, this, &YACReaderLocalServer::activationRequested);
         connect(worker, &YACReaderClientConnectionWorker::comicUpdated, this, &YACReaderLocalServer::comicUpdated);
         connect(worker, &QThread::finished, worker, &QObject::deleteLater);
         worker->start();
@@ -55,13 +60,31 @@ void YACReaderLocalServer::sendResponse()
     // clientConnection->disconnectFromServer();
 }
 
-bool YACReaderLocalServer::isRunning()
+bool YACReaderLocalServer::isRunning(RunningInstanceAction action)
 {
     QLocalSocket socket;
     socket.connectToServer(YACREADERLIBRARY_GUID);
-    if (socket.waitForConnected(500))
-        return true; // Server is running (another instance of YACReaderLibrary has been launched)
-    return false;
+    if (!socket.waitForConnected(500))
+        return false;
+
+    if (action == RunningInstanceAction::ActivateWindow) {
+#ifdef Q_OS_WIN
+        // Pass the launcher's foreground permission to the existing instance.
+        ULONG pid = 0;
+        if (GetNamedPipeServerProcessId(reinterpret_cast<HANDLE>(socket.socketDescriptor()), &pid))
+            AllowSetForegroundWindow(pid);
+#endif
+        QByteArray request;
+        QDataStream out(&request, QIODevice::WriteOnly);
+        out << quint32(sizeof(quint8)) << quint8(YACReader::ActivateLibraryWindow);
+        QDeadlineTimer deadline(2000);
+        bool sent = out.status() == QDataStream::Ok && socket.write(request) == request.size();
+        while (sent && socket.bytesToWrite() > 0)
+            sent = !deadline.hasExpired() && socket.waitForBytesWritten(deadline.remainingTime());
+        if (!sent)
+            QLOG_WARN() << "Unable to request library window activation" << socket.errorString();
+    }
+    return true;
 }
 
 void YACReaderLocalServer::close()
@@ -137,6 +160,9 @@ void YACReaderClientConnectionWorker::run()
     dataStream >> msgType;
 
     switch (msgType) {
+    case YACReader::ActivateLibraryWindow:
+        emit activationRequested();
+        break;
     case YACReader::RequestComicInfo: {
         dataStream >> libraryId;
         dataStream >> source;

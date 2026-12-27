@@ -225,9 +225,8 @@ int main(int argc, char **argv)
 
     logSystemAndConfig();
 
-    if (YACReaderLocalServer::isRunning()) // only a single instance of YACReaderLibrary is allowed
-    {
-        QLOG_WARN() << "another instance of YACReaderLibrary is running";
+    if (YACReaderLocalServer::isRunning(YACReaderLocalServer::RunningInstanceAction::ActivateWindow)) {
+        QLOG_INFO() << "another instance of YACReaderLibrary is running";
 #ifdef Q_OS_WIN
         logger.shutDownLoggerThread();
 #endif
@@ -251,6 +250,7 @@ int main(int argc, char **argv)
 
     auto mw = new LibraryWindow();
 
+    mw->connect(localServer, &YACReaderLocalServer::activationRequested, mw, &LibraryWindow::restoreWindow);
     mw->connect(localServer, &YACReaderLocalServer::comicUpdated, mw, &LibraryWindow::updateViewsOnComicUpdate, Qt::QueuedConnection);
     mw->connect(httpServer, &YACReaderHttpServer::comicUpdated, mw, &LibraryWindow::updateViewsOnComicUpdateWithId, Qt::QueuedConnection);
     mw->connect(httpServer, &YACReaderHttpServer::libraryContentChanged, mw, &LibraryWindow::updateViewsOnLibraryContentChanged, Qt::QueuedConnection);

@@ -16,13 +16,18 @@ class YACReaderLocalServer : public QObject
     Q_OBJECT
 public:
     explicit YACReaderLocalServer(QObject *parent = nullptr);
+    enum class RunningInstanceAction {
+        CheckOnly,
+        ActivateWindow
+    };
+    static bool isRunning(RunningInstanceAction action = RunningInstanceAction::CheckOnly);
 
 signals:
+    void activationRequested();
     void comicUpdated(quint64 libraryId, const ComicDB &comic);
 public slots:
     bool isListening();
     void sendResponse();
-    static bool isRunning();
     void close();
 
 private:
@@ -37,6 +42,7 @@ public:
     YACReaderClientConnectionWorker(QLocalSocket *clientConnection);
     ~YACReaderClientConnectionWorker() override;
 signals:
+    void activationRequested();
     void comicUpdated(quint64 libraryId, const ComicDB &comic);
 
 private:

@@ -97,14 +97,15 @@ void TrayIconController::showWindow()
 {
 #ifdef Q_OS_MACOS
     OSXShowDockIcon();
-    window->showNormal();
-#else
-    if (window->isMinimized()) {
-        window->setWindowState((window->windowState() & ~Qt::WindowMinimized));
-    } else {
-        window->show();
-    }
 #endif
-    window->raise(); // for MacOS
-    window->activateWindow(); // for Windows
+    if (window->isMinimized())
+        window->setWindowState((window->windowState() & ~Qt::WindowMinimized));
+    window->show();
+    window->raise();
+    QWidget *target = window;
+    if (auto *modal = QApplication::activeModalWidget(); modal && !modal->testAttribute(Qt::WA_DontShowOnScreen)) {
+        target = modal;
+        target->raise();
+    }
+    target->activateWindow();
 }
