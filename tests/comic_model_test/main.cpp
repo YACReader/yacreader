@@ -847,6 +847,8 @@ void ComicModelTest::removeFromReadingUsesTheComicOfTheRow()
     QCOMPARE(ints("SELECT hasBeenOpened FROM comic_info WHERE id = 3"), QList<int>({ 1 }));
     QCOMPARE(ints("SELECT rating FROM comic_info WHERE id = 2"), QList<int>({ 2 }));
     QCOMPARE(ints("SELECT currentPage FROM comic_info WHERE id = 2"), QList<int>({ 1 }));
+    QCOMPARE(ints("SELECT lastTimeOpened IS NULL FROM comic_info WHERE id = 2"), QList<int>({ 1 }));
+    QCOMPARE(ints("SELECT lastTimeOpened FROM comic_info WHERE id = 3"), QList<int>({ 2003 }));
 }
 
 void ComicModelTest::placeholderRowsShowTheirMetadata()
