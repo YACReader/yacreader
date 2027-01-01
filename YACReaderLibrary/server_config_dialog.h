@@ -26,6 +26,9 @@ private:
     QString webInterfaceUrl() const;
     void refreshWebInterface();
     void setConnectionControlsEnabled(bool enabled);
+    void refreshAddresses();
+    void lookupHostName();
+    void saveSelectedAddress();
 
     QComboBox *ip;
     QLineEdit *port;
@@ -45,6 +48,9 @@ private:
     QLabel *backgroundDecoration;
     QFrame *connectionCard;
     QString propagandaText;
+    QString hostName;
+    bool hostNameResolved = false;
+    QString selectedAddress;
 
 public slots:
     void generateQR();

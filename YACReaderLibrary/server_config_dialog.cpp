@@ -11,7 +11,9 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QHostInfo>
 #include <QIntValidator>
+#include <QNetworkInterface>
 #include <QPainter>
 #include <QPalette>
 #include <QSettings>
@@ -65,7 +67,7 @@ ServerConfigDialog::ServerConfigDialog(QWidget *parent)
     formLayout->setColumnStretch(2, 4);
     formLayout->setColumnMinimumWidth(3, 7);
 
-    ipLabel = new QLabel(tr("IP address"), detailsWidget);
+    ipLabel = new QLabel(tr("Address"), detailsWidget);
     portLabel = new QLabel(tr("Port"), detailsWidget);
     formLayout->addWidget(ipLabel, 0, 0);
     formLayout->addWidget(portLabel, 0, 2);
@@ -129,6 +131,7 @@ ServerConfigDialog::ServerConfigDialog(QWidget *parent)
     detailsLayout->addWidget(propagandaLabel);
 
     connect(ip, &QComboBox::currentTextChanged, this, &ServerConfigDialog::regenerateQR);
+    connect(ip, &QComboBox::activated, this, &ServerConfigDialog::saveSelectedAddress);
     connect(port, &QLineEdit::textChanged, this, [this] {
         accept->setEnabled(check->isChecked() && port->hasAcceptableInput() && port->text() != httpServer->getPort());
     });
@@ -143,6 +146,7 @@ ServerConfigDialog::ServerConfigDialog(QWidget *parent)
     QSettings settings(YACReader::getSettingsPath() + "/YACReaderLibrary.ini", QSettings::IniFormat);
     settings.beginGroup(QStringLiteral("libraryConfig"));
     const bool serverEnabled = settings.value(SERVER_ON, true).toBool();
+    selectedAddress = settings.value(SERVER_SELECTED_ADDRESS).toString();
     settings.endGroup();
 
     initTheme(this);
@@ -187,6 +191,7 @@ void ServerConfigDialog::applyTheme(const Theme &theme)
 void ServerConfigDialog::showEvent(QShowEvent *event)
 {
     QDialog::showEvent(event);
+    lookupHostName();
     generateQR();
 }
 
@@ -216,16 +221,57 @@ void ServerConfigDialog::generateQR()
         return;
     }
 
-    const QSignalBlocker blocker(ip);
-    const auto addresses = getIpAddresses();
-    ip->clear();
-    ip->addItems(addresses);
     port->setText(httpServer->getPort());
+    refreshAddresses();
+}
 
-    if (!addresses.isEmpty())
-        generateQR(addresses.first() + ":" + httpServer->getPort());
+void ServerConfigDialog::refreshAddresses()
+{
+    const QSignalBlocker blocker(ip);
+    ip->clear();
+    ip->addItems(getIpAddresses());
+    if (hostNameResolved)
+        ip->addItem(hostName);
+
+    // The saved address may come back later, so falling back to the first one must not overwrite it
+    const int selectedIndex = ip->findText(selectedAddress, Qt::MatchFixedString);
+    if (ip->count() > 0)
+        ip->setCurrentIndex(qMax(0, selectedIndex));
     else
-        refreshWebInterface();
+        qrCode->clear();
+
+    regenerateQR(ip->currentText());
+}
+
+void ServerConfigDialog::lookupHostName()
+{
+    const QString name = mdnsHostName(QHostInfo::localHostName());
+    if (name != hostName) {
+        hostName = name;
+        hostNameResolved = false;
+    }
+    if (name.isEmpty())
+        return;
+
+    QHostInfo::lookupHost(name, this, [this, name](const QHostInfo &info) {
+        const bool resolved = resolvesToLocalAddress(info.addresses(), QNetworkInterface::allAddresses());
+        if (name != hostName || resolved == hostNameResolved)
+            return;
+
+        hostNameResolved = resolved;
+        if (httpServer->isRunning())
+            refreshAddresses();
+    });
+}
+
+void ServerConfigDialog::saveSelectedAddress()
+{
+    selectedAddress = ip->currentText();
+
+    QSettings settings(YACReader::getSettingsPath() + "/YACReaderLibrary.ini", QSettings::IniFormat);
+    settings.beginGroup(QStringLiteral("libraryConfig"));
+    settings.setValue(SERVER_SELECTED_ADDRESS, selectedAddress);
+    settings.endGroup();
 }
 
 void ServerConfigDialog::generateQR(const QString &serverAddress)
