@@ -1015,7 +1015,8 @@ void DBHelper::deleteComicsFromReading(const QList<ComicDB> &comicsList, QSqlDat
 
     for (auto comic : comicsList) {
         comic.info.hasBeenOpened = false;
-        comic.info.currentPage = 0; // update sets hasBeenOpened to true if currentPage > 0;
+        comic.info.currentPage = 1;
+        comic.info.lastTimeOpened = QVariant(); // if it is kept, a sync sends the comic back to iOS as opened
         DBHelper::update(&comic.info, db);
     }
 
