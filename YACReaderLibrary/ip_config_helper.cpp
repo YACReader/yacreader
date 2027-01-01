@@ -3,6 +3,9 @@
 #include "qnaturalsorting.h"
 
 #include <QNetworkInterface>
+#include <QRegularExpression>
+
+#include <algorithm>
 
 // 192.168 (most comon local subnet for ips are always put first)
 // IPs are sorted using natoral sorting
@@ -33,4 +36,23 @@ QList<QString> getIpAddresses()
 
     std::sort(addresses.begin(), addresses.end(), ipComparator);
     return addresses;
+}
+
+QString mdnsHostName(const QString &hostName)
+{
+    static const QRegularExpression validLabel(QStringLiteral("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"), QRegularExpression::CaseInsensitiveOption);
+
+    const QString shortName = hostName.trimmed().section(QLatin1Char('.'), 0, 0);
+    if (shortName.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0 || !validLabel.match(shortName).hasMatch())
+        return { };
+
+    return shortName + QStringLiteral(".local");
+}
+
+bool resolvesToLocalAddress(const QList<QHostAddress> &resolved, const QList<QHostAddress> &localAddresses)
+{
+    return std::any_of(resolved.cbegin(), resolved.cend(), [&localAddresses](const QHostAddress &address) {
+        // Linux maps the host name to 127.0.1.1 in /etc/hosts, other devices can't use that
+        return !address.isLoopback() && localAddresses.contains(address);
+    });
 }
