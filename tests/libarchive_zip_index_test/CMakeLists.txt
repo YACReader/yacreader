@@ -1,0 +1,5 @@
+find_package(ZLIB REQUIRED)
+qt_add_executable(libarchive_zip_index_test main.cpp)
+yacreader_apply_build_options(libarchive_zip_index_test)
+target_link_libraries(libarchive_zip_index_test PRIVATE Qt6::Core Qt6::Test cbx_backend ZLIB::ZLIB)
+add_test(NAME libarchive_zip_index_test COMMAND libarchive_zip_index_test)

@@ -125,13 +125,16 @@ elseif(DECOMPRESSION_BACKEND STREQUAL "libarchive")
         libarchive/compressed_archive.cpp
         libarchive/compressed_archive.h
         libarchive/extract_delegate.h
+        libarchive/zip_index.cpp
+        libarchive/zip_index.h
     )
     target_include_directories(cbx_backend PUBLIC libarchive)
     target_compile_definitions(decompression_backend_iface INTERFACE use_libarchive)
 
     find_package(LibArchive REQUIRED)
+    find_package(ZLIB REQUIRED)
     message(STATUS "  Found libarchive ${LibArchive_VERSION}")
-    target_link_libraries(cbx_backend PUBLIC LibArchive::LibArchive)
+    target_link_libraries(cbx_backend PUBLIC LibArchive::LibArchive PRIVATE ZLIB::ZLIB)
 
 else()
     message(FATAL_ERROR

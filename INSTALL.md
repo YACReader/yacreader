@@ -67,6 +67,8 @@ recommended for installations where the license is an issue.
 
 [libarchive](https://github.com/libarchive/libarchive) is a portable, efficient decompression backend, and the default decompression backend for Linux.
 
+Building this backend requires the development packages for libarchive and zlib. Install `libarchive-dev` and `zlib1g-dev` on Debian or Ubuntu, or `libarchive-devel` and `zlib-devel` on Fedora.
+
 libarchive supports a wide variety of archive formats, and supports the RAR5 format (with some limitations) without using non-free software.
 
 The libarchive backend is recommended for packaging, and installations where GPL compatibility is required.
