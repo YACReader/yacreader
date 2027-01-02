@@ -28,6 +28,9 @@ private slots:
     void followsLayoutCorrections();
     void stopKeepsThePosition();
     void emptyWheelEventKeepsThePendingDistance();
+    void keyAfterFastWheelDoesNotGoBack_data();
+    void keyAfterFastWheelDoesNotGoBack();
+    void onlyKeysAreAheadOfTheVisiblePosition();
     void pressingTheHandleStops();
     void scrollBarActionsStop();
     void jumpsWithoutAnimation();
@@ -73,7 +76,6 @@ void SmoothScrollerTest::reachesTheTarget()
     bar.setRange(0, 10000);
     SmoothScroller scroller(&bar);
     scroller.scrollBy(120, true);
-    QVERIFY(scroller.isMoving());
     QTRY_COMPARE(bar.value(), 120);
 }
 
@@ -236,7 +238,6 @@ void SmoothScrollerTest::dragStaysCloseToThePointer()
     SmoothScroller scroller(&bar);
     scroller.dragBy(100, true);
     QVERIFY(!scroller.isMoving());
-    QCOMPARE(scroller.nominalPosition(), 100);
     QTest::qWait(60);
     QVERIFY(bar.value() >= 90);
     QTRY_COMPARE(bar.value(), 100);
@@ -305,6 +306,56 @@ void SmoothScrollerTest::emptyWheelEventKeepsThePendingDistance()
     QTRY_VERIFY(bar.value() > 0);
     scroller.scrollBy(0, true);
     QTRY_COMPARE(bar.value(), 1000);
+}
+
+void SmoothScrollerTest::keyAfterFastWheelDoesNotGoBack_data()
+{
+    QTest::addColumn<int>("direction");
+    QTest::newRow("forward") << 1;
+    QTest::newRow("backward") << -1;
+}
+
+void SmoothScrollerTest::keyAfterFastWheelDoesNotGoBack()
+{
+    QFETCH(int, direction);
+    QScrollBar bar;
+    bar.setRange(0, 100000);
+    bar.setValue(50000);
+    SmoothScroller scroller(&bar);
+    for (int i = 0; i < 30; ++i) {
+        scroller.scrollBy(direction * 500, true);
+        QTest::qWait(15);
+    }
+    const int visible = bar.value();
+    QVERIFY((visible - 50000) * direction > 0);
+    scroller.scrollTo(scroller.nominalPosition() + direction * 800, true);
+    QTest::qWait(600);
+    QCOMPARE(bar.value(), visible + direction * 800);
+}
+
+void SmoothScrollerTest::onlyKeysAreAheadOfTheVisiblePosition()
+{
+    QScrollBar bar;
+    bar.setRange(0, 1000);
+    SmoothScroller scroller(&bar);
+
+    // Towards the end, so a position ahead of the page would turn it too early.
+    scroller.dragBy(1000, true);
+    QCOMPARE(scroller.nominalPosition(), bar.value());
+    scroller.stop();
+    bar.setValue(0);
+
+    scroller.scrollBy(1000, true);
+    QCOMPARE(scroller.nominalPosition(), bar.value());
+    QVERIFY(!scroller.isMoving());
+    QTest::qWait(50);
+    QVERIFY(bar.value() > 0 && bar.value() < 1000);
+    QCOMPARE(scroller.nominalPosition(), bar.value());
+
+    scroller.scrollTo(1000, true);
+    QVERIFY(scroller.isMoving());
+    QTest::qWait(255);
+    QCOMPARE(scroller.nominalPosition(), 1000);
 }
 
 void SmoothScrollerTest::pressingTheHandleStops()

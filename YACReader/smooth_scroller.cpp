@@ -92,16 +92,11 @@ void SmoothScroller::scrollBy(int delta, bool animated)
 
     syncWithScrollBar();
 
-    const double pending = frameTimer.isActive() ? spring.target() - spring.position() : 0.0;
-    if (pending * delta > 0.0) {
-        scrollTo(qRound(spring.target()) + delta, animated);
-        return;
-    }
+    movementClock.invalidate();
 
-    const int from = scrollBar->sliderPosition();
-    const int position = std::clamp(from + delta, scrollBar->minimum(), scrollBar->maximum());
-    startMovement(from, position - from);
-    moveTo(position, animated);
+    const double pending = frameTimer.isActive() ? spring.target() - spring.position() : 0.0;
+    const int from = pending * delta > 0.0 ? qRound(spring.target()) : scrollBar->sliderPosition();
+    moveTo(std::clamp(from + delta, scrollBar->minimum(), scrollBar->maximum()), animated);
 }
 
 void SmoothScroller::scrollTo(int position, bool animated)
@@ -111,7 +106,7 @@ void SmoothScroller::scrollTo(int position, bool animated)
     position = std::clamp(position, scrollBar->minimum(), scrollBar->maximum());
 
     syncWithScrollBar();
-    if (animated && frameTimer.isActive() && qRound(spring.target()) == position) {
+    if (animated && movementClock.isValid() && qRound(spring.target()) == position) {
         return; // already on the way, a held key must not restart the movement
     }
 
@@ -188,14 +183,12 @@ bool SmoothScroller::isMoving() const
 int SmoothScroller::nominalPosition() const
 {
     const int position = scrollBar->sliderPosition();
-    double nominal = position;
-    if (isMoving()) {
-        nominal = movementStart + movementDistance * (movementClock.nsecsElapsed() / (kMovementMs * 1e6));
-    } else if (frameTimer.isActive()) {
-        nominal = spring.target();
-    } else {
+    if (!movementClock.isValid()) {
         return position;
     }
+
+    const double progress = std::min(1.0, movementClock.nsecsElapsed() / (kMovementMs * 1e6));
+    double nominal = movementStart + movementDistance * progress;
 
     // A layout correction that the spring has not followed yet.
     nominal += position - lastScrollBarPosition;

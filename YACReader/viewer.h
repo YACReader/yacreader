@@ -14,7 +14,6 @@
 #include <QList>
 #include <QMainWindow>
 #include <QMouseEvent>
-#include <QParallelAnimationGroup>
 #include <QPixmap>
 #include <QPropertyAnimation>
 #include <QResizeEvent>
@@ -141,11 +140,8 @@ private:
 
     PageLabelWidget *informationLabel;
     // QTimer * scroller;
-    QPropertyAnimation *verticalScroller;
-    QPropertyAnimation *horizontalScroller;
-    QParallelAnimationGroup *groupScroller;
-    SmoothScroller *continuousScroller; // vertical scroll in continuous mode
-    SmoothScroller *continuousHorizontalDragger;
+    SmoothScroller *verticalScroller;
+    SmoothScroller *horizontalScroller;
     int nextPos;
     GoToFlowWidget *goToFlow;
     QPropertyAnimation *showGoToFlowAnimation;
@@ -226,7 +222,6 @@ private:
     int wheelZoomAccumulator = 0;
     QElapsedTimer wheelZoomTimer;
 
-    int verticalScrollPosition() const;
     int verticalScrollStep() const;
     int horizontalScrollStep() const;
 
@@ -239,10 +234,10 @@ private:
     void scrollZigzag(scrollDirection d1, scrollDirection d2, bool forward);
     void scrollTo(int x, int y);
 
-    // Zero when animations are disabled
-    int animationDuration() const;
+    void stopScrolling();
+    bool scrollAnimationEnabled() const;
     void dragContent(const QPointF &delta);
-    void animateScroll(QPropertyAnimation &scroller, const QScrollBar &scrollBar, int delta);
+    void scrollByWheel(SmoothScroller &scroller, int angleDelta);
     void onContinuousScroll(int value);
     void onContinuousViewModelChanged();
     void onContinuousPageRendered(int absolutePageIndex);

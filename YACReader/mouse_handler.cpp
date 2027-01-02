@@ -20,7 +20,7 @@ void YACReader::MouseHandler::mousePressEvent(QMouseEvent *event)
         viewer->drag = true;
         auto position = event->position();
         dragOrigin = dragLatestPosition = position;
-        viewer->continuousScroller->stop();
+        viewer->stopScrolling();
         viewer->setCursor(Qt::ClosedHandCursor);
         event->accept();
         return;

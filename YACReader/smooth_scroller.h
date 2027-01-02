@@ -38,9 +38,9 @@ private:
 
 // Moves a scroll bar with a ScrollSpring, once per refresh of its screen.
 //
-// A movement has a nominal time of 250 ms at constant speed, and the spring only
-// smooths the way to its target. So the speed of a held key does not depend on the
-// shape of the spring.
+// A scrollTo() movement has a nominal time of 250 ms at constant speed, and the
+// spring only smooths the way to its target. So the speed of a held key does not
+// depend on the shape of the spring. Wheel and drag movements have no nominal time.
 class SmoothScroller : public QObject
 {
     Q_OBJECT
@@ -55,10 +55,11 @@ public:
     // mouse events do not arrive at the rate of the screen.
     void dragBy(double delta, bool animated);
     void stop();
-    // True during the nominal time of a movement. The spring can need a bit
+    // True during the nominal time of a scrollTo() movement. The spring can need a bit
     // longer for the last pixels, but new input must not wait for that.
     bool isMoving() const;
-    // Where the movement nominally is: its target once isMoving() is false.
+    // Where the scrollTo() movement nominally is: its target after the nominal time.
+    // The visible position for any other movement.
     int nominalPosition() const;
 
 signals:
@@ -78,7 +79,7 @@ private:
     QElapsedTimer frameClock;
     int lastScrollBarPosition = 0;
 
-    QElapsedTimer movementClock; // invalid when there is no movement
+    QElapsedTimer movementClock; // valid only during a scrollTo() movement
     int movementStart = 0;
     int movementDistance = 0;
 

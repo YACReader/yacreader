@@ -140,10 +140,10 @@ Viewer::Viewer(QWidget *parent)
     continuousWidget->setViewModel(continuousViewModel);
     continuousWidget->setProvider(continuousPageProvider);
     continuousWidget->installEventFilter(this);
-    continuousScroller = new SmoothScroller(verticalScrollBar(), this);
-    connect(continuousScroller, &SmoothScroller::scrolled, this, &Viewer::backgroundChanges);
-    continuousHorizontalDragger = new SmoothScroller(horizontalScrollBar(), this);
-    connect(continuousHorizontalDragger, &SmoothScroller::scrolled, this, &Viewer::backgroundChanges);
+    verticalScroller = new SmoothScroller(verticalScrollBar(), this);
+    connect(verticalScroller, &SmoothScroller::scrolled, this, &Viewer::backgroundChanges);
+    horizontalScroller = new SmoothScroller(horizontalScrollBar(), this);
+    connect(horizontalScroller, &SmoothScroller::scrolled, this, &Viewer::backgroundChanges);
     //---------------------------------------
     mglass = new MagnifyingGlass(
             Configuration::getConfiguration().getMagnifyingGlassSize(),
@@ -200,15 +200,6 @@ Viewer::Viewer(QWidget *parent)
 
     setMouseTracking(true);
 
-    // animations
-    verticalScroller = new QPropertyAnimation(verticalScrollBar(), "sliderPosition");
-    connect(verticalScroller, &QVariantAnimation::valueChanged, this, &Viewer::backgroundChanges);
-    horizontalScroller = new QPropertyAnimation(horizontalScrollBar(), "sliderPosition");
-    connect(horizontalScroller, &QVariantAnimation::valueChanged, this, &Viewer::backgroundChanges);
-    groupScroller = new QParallelAnimationGroup();
-    groupScroller->addAnimation(verticalScroller);
-    groupScroller->addAnimation(horizontalScroller);
-
     notificationsLabel = new NotificationsLabelWidget(this);
     notificationsLabel->hide();
 
@@ -239,9 +230,6 @@ Viewer::~Viewer()
     delete continuousViewModel;
     delete hideCursorTimer;
     delete informationLabel;
-    delete verticalScroller;
-    delete horizontalScroller;
-    delete groupScroller;
     delete bd;
     delete notificationsLabel;
     delete mglass;
@@ -339,7 +327,7 @@ void Viewer::prepareForOpening()
 
     // render->update();
 
-    continuousScroller->stop();
+    stopScrolling();
 
     // Drop the previous comic's decoded/scaled pages so we never flash stale
     // content while the new comic loads.
@@ -623,6 +611,8 @@ void Viewer::setZoomFactor(int z)
 
 void Viewer::updateVerticalScrollBar()
 {
+    stopScrolling(); // a movement of the previous page must not go on in the new one
+
     if (direction > 0) {
         verticalScrollBar()->setSliderPosition(verticalScrollBar()->minimum());
     } else {
@@ -630,66 +620,49 @@ void Viewer::updateVerticalScrollBar()
     }
 }
 
-int Viewer::verticalScrollPosition() const
+void Viewer::stopScrolling()
 {
-    return continuousScroll ? continuousScroller->nominalPosition() : verticalScrollBar()->sliderPosition();
+    verticalScroller->stop();
+    horizontalScroller->stop();
 }
 
 void Viewer::scrollDown()
 {
-    if (verticalScrollPosition() == verticalScrollBar()->maximum()) {
+    if (verticalScroller->nominalPosition() == verticalScrollBar()->maximum()) {
         if (continuousScroll) {
             shouldOpenNext = true;
             emit openNextComic();
         } else {
             next();
         }
-    } else if (continuousScroll) {
-        continuousScroller->scrollTo(nextPos, animationDuration() > 0);
     } else {
-        int currentPos = verticalScrollBar()->sliderPosition();
-        verticalScroller->setDuration(animationDuration());
-        verticalScroller->setStartValue(currentPos);
-        verticalScroller->setEndValue(nextPos);
-
-        verticalScroller->start();
-
-        emit backgroundChanges();
+        verticalScroller->scrollTo(nextPos, scrollAnimationEnabled());
     }
 }
 
 void Viewer::scrollUp()
 {
-    if (verticalScrollPosition() == verticalScrollBar()->minimum()) {
+    if (verticalScroller->nominalPosition() == verticalScrollBar()->minimum()) {
         if (continuousScroll) {
             shouldOpenPrevious = true;
             emit openPreviousComic();
         } else {
             prev();
         }
-    } else if (continuousScroll) {
-        continuousScroller->scrollTo(nextPos, animationDuration() > 0);
     } else {
-        int currentPos = verticalScrollBar()->sliderPosition();
-        verticalScroller->setDuration(animationDuration());
-        verticalScroller->setStartValue(currentPos);
-        verticalScroller->setEndValue(nextPos);
-
-        verticalScroller->start();
-
-        emit backgroundChanges();
+        verticalScroller->scrollTo(nextPos, scrollAnimationEnabled());
     }
 }
 
 void Viewer::scrollForward()
 {
-    nextPos = verticalScrollPosition() + verticalScrollStep();
+    nextPos = verticalScroller->nominalPosition() + verticalScrollStep();
     scrollDown();
 }
 
 void Viewer::scrollBackward()
 {
-    nextPos = verticalScrollPosition() - verticalScrollStep();
+    nextPos = verticalScroller->nominalPosition() - verticalScrollStep();
     scrollUp();
 }
 
@@ -744,30 +717,30 @@ int Viewer::horizontalScrollStep() const
 bool Viewer::isEdge(scrollDirection d)
 {
     if (d == UP)
-        return verticalScrollPosition() == verticalScrollBar()->minimum();
+        return verticalScroller->nominalPosition() == verticalScrollBar()->minimum();
     else if (d == DOWN)
-        return verticalScrollPosition() == verticalScrollBar()->maximum();
+        return verticalScroller->nominalPosition() == verticalScrollBar()->maximum();
     else if (d == LEFT)
-        return horizontalScrollBar()->sliderPosition() == horizontalScrollBar()->minimum();
+        return horizontalScroller->nominalPosition() == horizontalScrollBar()->minimum();
     else // d == RIGHT
-        return horizontalScrollBar()->sliderPosition() == horizontalScrollBar()->maximum();
+        return horizontalScroller->nominalPosition() == horizontalScrollBar()->maximum();
 }
 
 void Viewer::scrollZigzag(scrollDirection d1, scrollDirection d2, bool forward)
 {
     if (!isEdge(d1)) {
         if (d1 == UP)
-            scrollTo(horizontalScrollBar()->sliderPosition(),
-                     verticalScrollPosition() - verticalScrollStep());
+            scrollTo(horizontalScroller->nominalPosition(),
+                     verticalScroller->nominalPosition() - verticalScrollStep());
         else if (d1 == DOWN)
-            scrollTo(horizontalScrollBar()->sliderPosition(),
-                     verticalScrollPosition() + verticalScrollStep());
+            scrollTo(horizontalScroller->nominalPosition(),
+                     verticalScroller->nominalPosition() + verticalScrollStep());
         else if (d1 == LEFT)
-            scrollTo(horizontalScrollBar()->sliderPosition() - horizontalScrollStep(),
-                     verticalScrollPosition());
+            scrollTo(horizontalScroller->nominalPosition() - horizontalScrollStep(),
+                     verticalScroller->nominalPosition());
         else // d1 == RIGHT
-            scrollTo(horizontalScrollBar()->sliderPosition() + horizontalScrollStep(),
-                     verticalScrollPosition());
+            scrollTo(horizontalScroller->nominalPosition() + horizontalScrollStep(),
+                     verticalScroller->nominalPosition());
     } else if (!isEdge(d2)) {
         int x = 0;
         int y = 0;
@@ -782,13 +755,13 @@ void Viewer::scrollZigzag(scrollDirection d1, scrollDirection d2, bool forward)
             x = horizontalScrollBar()->minimum();
 
         if (d2 == UP)
-            y = std::max(verticalScrollPosition() - verticalScrollStep(), verticalScrollBar()->minimum());
+            y = std::max(verticalScroller->nominalPosition() - verticalScrollStep(), verticalScrollBar()->minimum());
         else if (d2 == DOWN)
-            y = std::min(verticalScrollPosition() + verticalScrollStep(), verticalScrollBar()->maximum());
+            y = std::min(verticalScroller->nominalPosition() + verticalScrollStep(), verticalScrollBar()->maximum());
         else if (d2 == LEFT)
-            x = std::max(horizontalScrollBar()->sliderPosition() - horizontalScrollStep(), horizontalScrollBar()->minimum());
+            x = std::max(horizontalScroller->nominalPosition() - horizontalScrollStep(), horizontalScrollBar()->minimum());
         else // d2 == RIGHT
-            x = std::min(horizontalScrollBar()->sliderPosition() + horizontalScrollStep(), horizontalScrollBar()->maximum());
+            x = std::min(horizontalScroller->nominalPosition() + horizontalScrollStep(), horizontalScrollBar()->maximum());
 
         scrollTo(x, y);
     } else {
@@ -801,6 +774,7 @@ void Viewer::scrollZigzag(scrollDirection d1, scrollDirection d2, bool forward)
             prev();
 
         if (savedPageNumber != getCurrentPageNumber()) {
+            horizontalScroller->stop();
             if (d1 == LEFT || d2 == LEFT)
                 horizontalScrollBar()->setSliderPosition(horizontalScrollBar()->maximum());
             else
@@ -812,49 +786,21 @@ void Viewer::scrollZigzag(scrollDirection d1, scrollDirection d2, bool forward)
 
 void Viewer::scrollTo(int x, int y)
 {
-    if (continuousScroll) {
-        if (continuousScroller->isMoving() || horizontalScroller->state() == QAbstractAnimation::Running)
-            return;
-        horizontalScroller->setDuration(animationDuration());
-        horizontalScroller->setStartValue(horizontalScrollBar()->sliderPosition());
-        horizontalScroller->setEndValue(x);
-        horizontalScroller->start();
-        continuousScroller->scrollTo(y, animationDuration() > 0);
+    if (verticalScroller->isMoving() || horizontalScroller->isMoving())
         return;
-    }
-
-    if (groupScroller->state() == QAbstractAnimation::Running)
-        return;
-    horizontalScroller->setDuration(animationDuration());
-    horizontalScroller->setStartValue(horizontalScrollBar()->sliderPosition());
-    horizontalScroller->setEndValue(x);
-    verticalScroller->setDuration(animationDuration());
-    verticalScroller->setStartValue(verticalScrollBar()->sliderPosition());
-    verticalScroller->setEndValue(y);
-    groupScroller->start();
-    emit backgroundChanges();
+    horizontalScroller->scrollTo(x, scrollAnimationEnabled());
+    verticalScroller->scrollTo(y, scrollAnimationEnabled());
 }
 
-int Viewer::animationDuration() const
+bool Viewer::scrollAnimationEnabled() const
 {
-    if (Configuration::getConfiguration().getDisableScrollAnimation()) {
-        return 0;
-    } else {
-        return 250;
-    }
+    return !Configuration::getConfiguration().getDisableScrollAnimation();
 }
 
 void Viewer::dragContent(const QPointF &delta)
 {
-    if (continuousScroll) {
-        const bool animated = animationDuration() > 0;
-        continuousScroller->dragBy(delta.y(), animated);
-        continuousHorizontalDragger->dragBy(delta.x(), animated);
-        return;
-    }
-
-    verticalScrollBar()->setSliderPosition(verticalScrollBar()->sliderPosition() + delta.y());
-    horizontalScrollBar()->setSliderPosition(horizontalScrollBar()->sliderPosition() + delta.x());
+    verticalScroller->dragBy(delta.y(), scrollAnimationEnabled());
+    horizontalScroller->dragBy(delta.x(), scrollAnimationEnabled());
 }
 
 void Viewer::moveView(Qt::Key directionKey)
@@ -864,20 +810,10 @@ void Viewer::moveView(Qt::Key directionKey)
     emit backgroundChanges();
 }
 
-void Viewer::animateScroll(QPropertyAnimation &scroller, const QScrollBar &scrollBar, int delta)
+void Viewer::scrollByWheel(SmoothScroller &scroller, int angleDelta)
 {
-    int deltaNotFinished = 0;
-    if (scroller.state() == QAbstractAnimation::Running) {
-        deltaNotFinished = scroller.startValue().toInt() - scroller.endValue().toInt();
-        scroller.stop();
-    }
-
-    const int currentPos = scrollBar.sliderPosition();
-    scroller.setDuration(animationDuration());
-    scroller.setStartValue(currentPos);
-    scroller.setEndValue(currentPos - delta - deltaNotFinished);
-
-    scroller.start();
+    const int distance = wheelScrollDistance(angleDelta, viewport()->height(), QApplication::wheelScrollLines());
+    scroller.scrollBy(distance, scrollAnimationEnabled());
 }
 
 void Viewer::wheelEvent(QWheelEvent *event)
@@ -910,9 +846,7 @@ void Viewer::wheelEventZoom(QWheelEvent *event)
     static constexpr qint64 accumulatorResetMs = 400;
     static constexpr int hudTimeoutMs = 500;
 
-    horizontalScroller->stop();
-    verticalScroller->stop();
-    continuousScroller->stop();
+    stopScrolling();
     wheelStop = false;
 
     if (!wheelZoomTimer.isValid() || wheelZoomTimer.elapsed() > accumulatorResetMs) {
@@ -939,13 +873,12 @@ void Viewer::wheelEventMouse(QWheelEvent *event)
     auto delta = event->angleDelta();
 
     if (delta.x() != 0) {
-        animateScroll(*horizontalScroller, *horizontalScrollBar(), delta.x());
+        scrollByWheel(*horizontalScroller, delta.x());
         return;
     }
 
     if (continuousScroll) {
-        continuousScroller->scrollBy(wheelScrollDistance(delta.y(), viewport()->height(), QApplication::wheelScrollLines()),
-                                     animationDuration() > 0);
+        scrollByWheel(*verticalScroller, delta.y());
         return;
     }
 
@@ -978,7 +911,7 @@ void Viewer::wheelEventMouse(QWheelEvent *event)
         }
     }
 
-    animateScroll(*verticalScroller, *verticalScrollBar(), delta.y());
+    scrollByWheel(*verticalScroller, delta.y());
 }
 
 void Viewer::wheelEventTrackpad(QWheelEvent *event)
@@ -986,9 +919,7 @@ void Viewer::wheelEventTrackpad(QWheelEvent *event)
     auto delta = event->pixelDelta();
 
     // Treat pixel-based scrolling as direct manipulation, not as an animation target.
-    horizontalScroller->stop();
-    verticalScroller->stop();
-    continuousScroller->stop();
+    stopScrolling();
 
     // Apply delta to horizontal scrollbar
     if (delta.x() != 0) {
@@ -1623,7 +1554,7 @@ void Viewer::setContinuousScrollImpl(bool enabled, bool persistSettings)
     }
 
     continuousScroll = enabled;
-    continuousScroller->stop();
+    stopScrolling();
     if (persistSettings) {
         Configuration::getConfiguration().setContinuousScroll(continuousScroll);
     }
@@ -1768,7 +1699,7 @@ void Viewer::scrollToCurrentContinuousPage()
         return;
     }
 
-    continuousScroller->stop();
+    stopScrolling();
     continuousViewModel->setCurrentPage(lastCenterPage);
 }
 
@@ -2042,9 +1973,10 @@ bool Viewer::applyZoomAtAnchor(int newZoom)
         return false;
     }
 
+    stopScrolling();
+
     if (continuousScroll) {
         zoom = newZoom;
-        continuousScroller->stop();
         continuousViewModel->setZoomFactor(zoom);
         continuousWidget->invalidateScaledImageCache();
     } else {
