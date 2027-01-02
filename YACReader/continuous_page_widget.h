@@ -11,6 +11,10 @@
 #include <QVector>
 #include <QWidget>
 
+#include <memory>
+
+template<typename Input>
+class QueuedTaskState;
 class Render;
 class ContinuousViewModel;
 class ContinuousPageProvider;
@@ -114,17 +118,36 @@ private:
         }
     };
 
+    struct PendingScale {
+        ScaleRequestKey key;
+        int priority = 0;
+        std::shared_ptr<QueuedTaskState<QImage>> state;
+    };
+
+    struct PageRange {
+        int first = 0;
+        int last = -1;
+
+        bool contains(int page) const { return page >= first && page <= last; }
+    };
+
     // Returns a cached, still-valid scaled image for the page, or nullptr.
     const QImage *cachedScaledImage(int pageIndex, const QImage *source, const QSize &targetSize, const QSize &targetPixelSize, qreal dpr) const;
     // Schedules a high-quality scale of the page on the background pool.
-    void enqueueScale(int pageIndex, const QImage *source, const QSize &targetSize, const QSize &targetPixelSize, qreal dpr);
+    void enqueueScale(int pageIndex, const QImage *source, const QSize &targetSize, const QSize &targetPixelSize, qreal dpr, int priority);
+    // Cancels the scales outside the range that have not started yet.
+    void cancelQueuedScalesOutside(const PageRange &range);
     // Drops the whole scaled cache and discards/ignores any in-flight work.
     void resetScaledCache();
     // Rect (widget coords) occupied by a page, centered horizontally.
     QRect pageRectFor(int pageIndex) const;
-    // Page range to keep cached / preload, derived from the real viewport
-    // (not the paint dirty rect, which can be a single page).
-    void managedPageRange(int &minPageIndex, int &maxPageIndex) const;
+    // Page ranges derived from the real viewport (not the paint dirty rect,
+    // which can be a single page).
+    PageRange visiblePageRange() const;
+    PageRange decodePageRange() const;
+    // Scaled pages can be much larger than decoded ones, so fewer are kept
+    // ahead when a page is taller than the viewport.
+    PageRange scaledPageRange() const;
 
     Render *render = nullptr;
     ContinuousPageProvider *provider = nullptr;
@@ -134,7 +157,7 @@ private:
     // Bumped whenever the cache is invalidated; results from older generations
     // are discarded when they arrive from the background pool.
     quint64 cacheGeneration = 0;
-    QHash<int, ScaleRequestKey> pendingScaleRequests;
+    QHash<int, PendingScale> pendingScaleRequests;
     QThreadPool scalePool;
 };
 

@@ -17,6 +17,9 @@ qt_add_executable(YACReader WIN32
     continuous_page_widget.cpp
     continuous_page_provider.h
     continuous_page_provider.cpp
+    queued_task_state.h
+    smooth_scroller.h
+    smooth_scroller.cpp
     continuous_view_model.h
     continuous_view_model.cpp
     double_page_layout.h

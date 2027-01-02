@@ -1,5 +1,6 @@
 #include "continuous_page_provider.h"
 
+#include "queued_task_state.h"
 #include "render.h"
 
 #include <QRunnable>
@@ -23,23 +24,29 @@ class PageDecodeTask : public QRunnable
 {
 public:
     PageDecodeTask(ContinuousPageProvider *provider, int pageIndex, quint64 generation,
-                   QByteArray rawData, int rotation, int brightness, int contrast, int gamma)
+                   int rotation, int brightness, int contrast, int gamma,
+                   std::shared_ptr<QueuedTaskState<QByteArray>> state)
         : m_provider(provider),
           m_pageIndex(pageIndex),
           m_generation(generation),
-          m_rawData(std::move(rawData)),
           m_rotation(rotation),
           m_brightness(brightness),
           m_contrast(contrast),
-          m_gamma(gamma)
+          m_gamma(gamma),
+          m_state(std::move(state))
     {
         setAutoDelete(true);
     }
 
     void run() override
     {
+        const std::optional<QByteArray> rawData = m_state->tryStart();
+        if (!rawData) {
+            return;
+        }
+
         QImage img;
-        img.loadFromData(m_rawData);
+        img.loadFromData(*rawData);
 
         if (!img.isNull() && m_rotation > 0) {
             QTransform t;
@@ -70,11 +77,11 @@ private:
     ContinuousPageProvider *m_provider;
     int m_pageIndex;
     quint64 m_generation;
-    QByteArray m_rawData;
     int m_rotation;
     int m_brightness;
     int m_contrast;
     int m_gamma;
+    std::shared_ptr<QueuedTaskState<QByteArray>> m_state;
 };
 
 ContinuousPageProvider::ContinuousPageProvider(QObject *parent)
@@ -180,6 +187,16 @@ void ContinuousPageProvider::requestRange(int firstPage, int lastPage)
         }
     }
 
+    // Drop queued decodes for pages that were scrolled past, so the pages on
+    // screen do not wait behind them.
+    for (auto it = pending.begin(); it != pending.end();) {
+        if ((it.key() < keepMin || it.key() > keepMax) && it.value()->tryCancel()) {
+            it = pending.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
     // Schedule decode for requested pages whose raw bytes are loaded and that
     // are not already decoded or in flight.
     for (int i = firstPage; i <= lastPage; ++i) {
@@ -224,18 +241,25 @@ void ContinuousPageProvider::scheduleDecode(int pageIndex)
         return; // raw bytes not loaded yet; onRawDataReady will retrigger us
     }
 
-    pending.insert(pageIndex);
+    auto state = std::make_shared<QueuedTaskState<QByteArray>>(rawData);
+    pending.insert(pageIndex, state);
 
-    auto *task = new PageDecodeTask(this, pageIndex, generation, rawData,
-                                    rotation, brightnessLevel, contrastLevel, gammaLevel);
+    auto *task = new PageDecodeTask(this, pageIndex, generation,
+                                    rotation, brightnessLevel, contrastLevel, gammaLevel,
+                                    std::move(state));
     decodePool.start(task);
 }
 
 void ContinuousPageProvider::deliverDecodedImage(int pageIndex, quint64 generationValue, QImage decoded)
 {
+    // An older generation must not clear the pending marker of a newer request.
+    if (generationValue != generation) {
+        return;
+    }
+
     pending.remove(pageIndex);
 
-    if (generationValue != generation || decoded.isNull()) {
+    if (decoded.isNull()) {
         return;
     }
 

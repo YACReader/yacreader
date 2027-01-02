@@ -39,6 +39,7 @@ class ContinuousPageWidget;
 class ContinuousPageProvider;
 class ContinuousViewModel;
 class PageLabelWidget;
+class SmoothScroller;
 class NotificationsLabelWidget;
 
 class Viewer : public QScrollArea, public ScrollManagement, protected Themable
@@ -143,6 +144,8 @@ private:
     QPropertyAnimation *verticalScroller;
     QPropertyAnimation *horizontalScroller;
     QParallelAnimationGroup *groupScroller;
+    SmoothScroller *continuousScroller; // vertical scroll in continuous mode
+    SmoothScroller *continuousHorizontalDragger;
     int nextPos;
     GoToFlowWidget *goToFlow;
     QPropertyAnimation *showGoToFlowAnimation;
@@ -223,6 +226,7 @@ private:
     int wheelZoomAccumulator = 0;
     QElapsedTimer wheelZoomTimer;
 
+    int verticalScrollPosition() const;
     int verticalScrollStep() const;
     int horizontalScrollStep() const;
 
@@ -237,6 +241,7 @@ private:
 
     // Zero when animations are disabled
     int animationDuration() const;
+    void dragContent(const QPointF &delta);
     void animateScroll(QPropertyAnimation &scroller, const QScrollBar &scrollBar, int delta);
     void onContinuousScroll(int value);
     void onContinuousViewModelChanged();

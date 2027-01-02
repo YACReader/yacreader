@@ -4,9 +4,8 @@
 #include "goto_flow_widget.h"
 #include "magnifying_glass.h"
 #include "render.h"
+#include "smooth_scroller.h"
 #include "viewer.h"
-
-#include <QScrollBar>
 
 using namespace YACReader;
 
@@ -21,6 +20,7 @@ void YACReader::MouseHandler::mousePressEvent(QMouseEvent *event)
         viewer->drag = true;
         auto position = event->position();
         dragOrigin = dragLatestPosition = position;
+        viewer->continuousScroller->stop();
         viewer->setCursor(Qt::ClosedHandCursor);
         event->accept();
         return;
@@ -126,10 +126,7 @@ void YACReader::MouseHandler::mouseMoveEvent(QMouseEvent *event)
         }
 
         if (viewer->drag) {
-            int currentPosY = viewer->verticalScrollBar()->sliderPosition();
-            int currentPosX = viewer->horizontalScrollBar()->sliderPosition();
-            viewer->verticalScrollBar()->setSliderPosition(currentPosY + (dragLatestPosition.y() - position.y()));
-            viewer->horizontalScrollBar()->setSliderPosition(currentPosX + (dragLatestPosition.x() - position.x()));
+            viewer->dragContent(dragLatestPosition - position);
             dragLatestPosition = position;
         }
     }

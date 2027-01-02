@@ -3,6 +3,7 @@
 #include "configuration.h"
 #include "continuous_page_provider.h"
 #include "continuous_view_model.h"
+#include "queued_task_state.h"
 #include "render.h"
 #include "resize_image.h"
 
@@ -14,10 +15,13 @@
 #include <utility>
 
 namespace {
-// How many pages on either side of the visible range we keep scaled and
-// pre-scale ahead of time, so the background pool stays ahead of the viewport.
+// How many pages on either side of the visible range we prepare ahead of time,
+// so the background pool stays ahead of the viewport.
 constexpr int kPrefetchBehind = 1;
 constexpr int kPrefetchAhead = 2;
+
+constexpr int kPrefetchScalePriority = 0;
+constexpr int kVisibleScalePriority = 1;
 }
 
 // Scales one page off the GUI thread, then hands the result back to the widget
@@ -28,26 +32,31 @@ class PageScaleTask : public QRunnable
 {
 public:
     PageScaleTask(ContinuousPageWidget *widget, int pageIndex, quint64 generation,
-                  QImage source, QSize sourceSize, qint64 sourceCacheKey,
+                  QSize sourceSize, qint64 sourceCacheKey,
                   QSize targetSize, QSize targetPixelSize, qreal devicePixelRatio,
-                  ScaleMethod method)
+                  ScaleMethod method, std::shared_ptr<QueuedTaskState<QImage>> state)
         : m_widget(widget),
           m_pageIndex(pageIndex),
           m_generation(generation),
-          m_source(std::move(source)),
           m_sourceSize(sourceSize),
           m_sourceCacheKey(sourceCacheKey),
           m_targetSize(targetSize),
           m_targetPixelSize(targetPixelSize),
           m_devicePixelRatio(devicePixelRatio),
-          m_method(method)
+          m_method(method),
+          m_state(std::move(state))
     {
         setAutoDelete(true);
     }
 
     void run() override
     {
-        QImage scaled = scaleImage(m_source, m_targetPixelSize.width(), m_targetPixelSize.height(), m_method);
+        const std::optional<QImage> source = m_state->tryStart();
+        if (!source) {
+            return;
+        }
+
+        QImage scaled = scaleImage(*source, m_targetPixelSize.width(), m_targetPixelSize.height(), m_method);
         if (!scaled.isNull()) {
             scaled.setDevicePixelRatio(m_devicePixelRatio);
         }
@@ -73,13 +82,13 @@ private:
     ContinuousPageWidget *m_widget;
     int m_pageIndex;
     quint64 m_generation;
-    QImage m_source;
     QSize m_sourceSize;
     qint64 m_sourceCacheKey;
     QSize m_targetSize;
     QSize m_targetPixelSize;
     qreal m_devicePixelRatio;
     ScaleMethod m_method;
+    std::shared_ptr<QueuedTaskState<QImage>> m_state;
 };
 
 ContinuousPageWidget::ContinuousPageWidget(QWidget *parent)
@@ -193,7 +202,9 @@ void ContinuousPageWidget::onPageAvailable(int absolutePageIndex)
     // The page's source pixels changed; drop the stale scaled image and any
     // in-flight scale so the next paint reschedules it from the new source.
     scaledPageCache.invalidatePage(absolutePageIndex);
-    pendingScaleRequests.remove(absolutePageIndex);
+    if (const auto pending = pendingScaleRequests.take(absolutePageIndex); pending.state) {
+        pending.state->tryCancel();
+    }
 
     update(pageRectFor(absolutePageIndex));
 }
@@ -226,14 +237,15 @@ void ContinuousPageWidget::paintEvent(QPaintEvent *event)
     // Cache management and prefetch follow the real viewport, not this paint's
     // dirty rect (which can be a single page from an async delivery), so a
     // partial repaint never evicts a still-visible page.
-    int prefetchMin = 0;
-    int prefetchMax = -1;
-    managedPageRange(prefetchMin, prefetchMax);
-    scaledPageCache.keepOnlyRange(prefetchMin, prefetchMax);
+    const PageRange visibleRange = visiblePageRange();
+    const PageRange decodeRange = decodePageRange();
+    const PageRange scaledRange = scaledPageRange();
+    scaledPageCache.keepOnlyRange(scaledRange.first, scaledRange.last);
+    cancelQueuedScalesOutside(scaledRange);
 
     // Drive the background decoder to keep the visible + prefetch window ready.
     // This is the only place decoding is requested, and it never blocks.
-    provider->requestRange(prefetchMin, prefetchMax);
+    provider->requestRange(decodeRange.first, decodeRange.last);
 
     auto targetPixelSizeFor = [dpr](const QSize &scaled) {
         return QSize(std::max(1, qRound(scaled.width() * dpr)),
@@ -261,7 +273,7 @@ void ContinuousPageWidget::paintEvent(QPaintEvent *event)
                 // Not scaled yet: schedule the high-quality scale off-thread and
                 // draw the source cheaply (fast transform) meanwhile, so the
                 // page is visible immediately instead of flashing out.
-                enqueueScale(i, img, scaled, targetPixelSize, dpr);
+                enqueueScale(i, img, scaled, targetPixelSize, dpr, kVisibleScalePriority);
                 painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
                 painter.drawImage(pageRect, *img);
             }
@@ -273,7 +285,7 @@ void ContinuousPageWidget::paintEvent(QPaintEvent *event)
 
     // Pre-scale the pages just outside the viewport so they are ready by the
     // time they scroll in (paint only ever reads the cache, never scales).
-    for (int i = prefetchMin; i <= prefetchMax; ++i) {
+    for (int i = scaledRange.first; i <= scaledRange.last; ++i) {
         if (i >= firstPage && i <= lastPage) {
             continue;
         }
@@ -287,7 +299,8 @@ void ContinuousPageWidget::paintEvent(QPaintEvent *event)
         }
         const QSize targetPixelSize = targetPixelSizeFor(scaled);
         if (!cachedScaledImage(i, img, scaled, targetPixelSize, dpr)) {
-            enqueueScale(i, img, scaled, targetPixelSize, dpr);
+            enqueueScale(i, img, scaled, targetPixelSize, dpr,
+                         visibleRange.contains(i) ? kVisibleScalePriority : kPrefetchScalePriority);
         }
     }
 }
@@ -317,7 +330,7 @@ const QImage *ContinuousPageWidget::cachedScaledImage(int pageIndex, const QImag
     return validEntry ? &entry.scaledImage : nullptr;
 }
 
-void ContinuousPageWidget::enqueueScale(int pageIndex, const QImage *source, const QSize &targetSize, const QSize &targetPixelSize, qreal dpr)
+void ContinuousPageWidget::enqueueScale(int pageIndex, const QImage *source, const QSize &targetSize, const QSize &targetPixelSize, qreal dpr, int priority)
 {
     if (!source || source->isNull() || targetPixelSize.isEmpty()) {
         return;
@@ -330,18 +343,39 @@ void ContinuousPageWidget::enqueueScale(int pageIndex, const QImage *source, con
     key.generation = cacheGeneration;
 
     auto it = pendingScaleRequests.constFind(pageIndex);
-    if (it != pendingScaleRequests.constEnd() && it.value() == key) {
-        return; // identical scale already in flight
+    if (it != pendingScaleRequests.constEnd()) {
+        const bool sameRequest = it->key == key;
+        if (sameRequest && it->priority >= priority) {
+            return; // identical scale already in flight
+        }
+        // Take the old task out of the queue: it is obsolete, or it is a
+        // prefetch for a page that is now visible and has to go first.
+        const bool canceled = it->state->tryCancel();
+        if (sameRequest && !canceled) {
+            return; // already running
+        }
     }
-
-    pendingScaleRequests.insert(pageIndex, key);
 
     // *source copies the QImage (implicitly shared, copy-on-write), so the task
     // reads it on the worker thread without racing the render buffer.
-    auto *task = new PageScaleTask(this, pageIndex, cacheGeneration, *source, source->size(),
+    auto state = std::make_shared<QueuedTaskState<QImage>>(*source);
+    pendingScaleRequests.insert(pageIndex, { key, priority, state });
+
+    auto *task = new PageScaleTask(this, pageIndex, cacheGeneration, source->size(),
                                    source->cacheKey(), targetSize, targetPixelSize, dpr,
-                                   Configuration::getConfiguration().getScalingMethod());
-    scalePool.start(task);
+                                   Configuration::getConfiguration().getScalingMethod(), std::move(state));
+    scalePool.start(task, priority);
+}
+
+void ContinuousPageWidget::cancelQueuedScalesOutside(const PageRange &range)
+{
+    for (auto it = pendingScaleRequests.begin(); it != pendingScaleRequests.end();) {
+        if (!range.contains(it.key()) && it->state->tryCancel()) {
+            it = pendingScaleRequests.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 void ContinuousPageWidget::deliverScaledImage(int pageIndex, quint64 generation, QImage scaledImage,
@@ -358,13 +392,18 @@ void ContinuousPageWidget::deliverScaledImage(int pageIndex, quint64 generation,
     // A stale task (older source / superseded request) is dropped without
     // clearing the newer pending marker.
     auto it = pendingScaleRequests.find(pageIndex);
-    if (it == pendingScaleRequests.end() || !(it.value() == deliveredKey)) {
+    if (it == pendingScaleRequests.end() || !(it->key == deliveredKey)) {
         return;
     }
 
     pendingScaleRequests.erase(it);
 
     if (generation != cacheGeneration || scaledImage.isNull()) {
+        return;
+    }
+
+    // The page was scrolled past while it was being scaled.
+    if (!scaledPageRange().contains(pageIndex)) {
         return;
     }
 
@@ -403,13 +442,10 @@ QRect ContinuousPageWidget::pageRectFor(int pageIndex) const
     return QRect(x, y, scaled.width(), scaled.height());
 }
 
-void ContinuousPageWidget::managedPageRange(int &minPageIndex, int &maxPageIndex) const
+ContinuousPageWidget::PageRange ContinuousPageWidget::visiblePageRange() const
 {
-    minPageIndex = 0;
-    maxPageIndex = -1;
-
     if (!continuousViewModel || continuousViewModel->numPages() <= 0) {
-        return;
+        return { };
     }
 
     const int numPages = continuousViewModel->numPages();
@@ -417,9 +453,27 @@ void ContinuousPageWidget::managedPageRange(int &minPageIndex, int &maxPageIndex
     const int visibleTop = continuousViewModel->scrollY();
     const int visibleBottom = visibleTop + std::max(0, viewportHeight - 1);
 
-    const int firstVisiblePage = qBound(0, continuousViewModel->pageAtY(visibleTop), numPages - 1);
-    const int lastVisiblePage = qBound(0, continuousViewModel->pageAtY(visibleBottom), numPages - 1);
+    return { qBound(0, continuousViewModel->pageAtY(visibleTop), numPages - 1),
+             qBound(0, continuousViewModel->pageAtY(visibleBottom), numPages - 1) };
+}
 
-    minPageIndex = std::max(0, firstVisiblePage - kPrefetchBehind);
-    maxPageIndex = std::min(numPages - 1, lastVisiblePage + kPrefetchAhead);
+ContinuousPageWidget::PageRange ContinuousPageWidget::decodePageRange() const
+{
+    const PageRange visible = visiblePageRange();
+    if (visible.last < visible.first) {
+        return visible;
+    }
+
+    return { std::max(0, visible.first - kPrefetchBehind),
+             std::min(continuousViewModel->numPages() - 1, visible.last + kPrefetchAhead) };
+}
+
+ContinuousPageWidget::PageRange ContinuousPageWidget::scaledPageRange() const
+{
+    PageRange range = decodePageRange();
+    const int nextPage = visiblePageRange().last + 1;
+    if (range.last > nextPage && continuousViewModel->scaledPageSize(nextPage).height() >= continuousViewModel->viewportHeight()) {
+        range.last = nextPage;
+    }
+    return range;
 }

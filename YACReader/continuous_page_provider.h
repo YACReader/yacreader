@@ -9,6 +9,10 @@
 #include <QThreadPool>
 #include <QVector>
 
+#include <memory>
+
+template<typename Input>
+class QueuedTaskState;
 class Render;
 
 // Decodes comic pages off the GUI thread for continuous-scroll mode.
@@ -41,7 +45,8 @@ public:
     void invalidate();
 
     // Ensure pages in [firstPage, lastPage] are decoded (schedules the ones
-    // whose raw bytes are ready) and evict pages well outside that window.
+    // whose raw bytes are ready), evict pages well outside that window, and
+    // cancel their decodes that have not started yet.
     void requestRange(int firstPage, int lastPage);
 
     // Full-resolution decoded image for the page, or nullptr if not ready.
@@ -71,7 +76,7 @@ private:
     // discarded when they arrive.
     quint64 generation = 0;
     QHash<int, QImage> cache;
-    QSet<int> pending;
+    QHash<int, std::shared_ptr<QueuedTaskState<QByteArray>>> pending;
     // Pages whose raw bytes have finished loading (signalled by imageLoaded).
     // We only read raw bytes (and decode) for pages in this set, so we never
     // race the comic's loader thread writing that slot. Populated from
