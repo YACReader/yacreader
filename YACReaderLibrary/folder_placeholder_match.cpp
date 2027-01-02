@@ -75,8 +75,12 @@ bool sameIssueNumber(const QString &a, const QString &b)
 QString comicVineIdOf(const DescriptiveComicMetadata &metadata)
 {
     const auto id = metadata.comicVineID.toString().trimmed();
-    if (!id.isEmpty())
+    if (!id.isEmpty() && !id.startsWith("http", Qt::CaseInsensitive))
         return id;
+    // one of several web addresses can be the Comic Vine issue
+    static const QRegularExpression inUrls(R"(comicvine[^\s]*/4000-(\d+))", QRegularExpression::CaseInsensitiveOption);
+    if (const auto found = inUrls.match(id); found.hasMatch())
+        return found.captured(1);
     static const QRegularExpression inNotes(R"(\[CVDB(\d+)\])", QRegularExpression::CaseInsensitiveOption);
     const auto match = inNotes.match(metadata.notes.toString());
     return match.hasMatch() ? match.captured(1) : QString();

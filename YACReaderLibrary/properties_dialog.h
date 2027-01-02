@@ -53,7 +53,7 @@ private:
     YACReaderFieldEdit *title;
     YACReaderFieldEdit *numPagesEdit;
     QLabel *size;
-    QLabel *comicVineLink;
+    YACReaderFieldPlainTextEdit *webEdit;
 
     YACReaderFieldEdit *coverPageEdit;
     QIntValidator coverPageValidator;

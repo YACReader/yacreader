@@ -266,12 +266,14 @@ Rectangle {
                     id: showInComicVine
                     font: mainContainer.infoFont
                     color: themeLinkColor
-                    text: "Show in Comic Vine"
-                    visible: comicInfo ? comicInfo.comicVineID ?? false : false
+                    readonly property string webValue: String(comicInfo && comicInfo.comicVineID ? comicInfo.comicVineID : "").trim()
+                    readonly property bool isComicVine: /^\d+$/.test(webValue)
+                    text: isComicVine ? "Show in Comic Vine" : "Web URL"
+                    visible: isComicVine || /^https?:/i.test(webValue)
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            Qt.openUrlExternally("http://www.comicvine.com/comic/4000-%1/".arg(comicInfo ? comicInfo.comicVineID ?? "" : ""));
+                            Qt.openUrlExternally(showInComicVine.isComicVine ? "http://www.comicvine.com/comic/4000-%1/".arg(showInComicVine.webValue) : showInComicVine.webValue.split(/\s+/).pop());
                         }
                     }
                 }
