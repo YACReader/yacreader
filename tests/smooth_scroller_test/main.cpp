@@ -1,8 +1,10 @@
 #include "smooth_scroller.h"
 
-#include <QPropertyAnimation>
+#include <QElapsedTimer>
 #include <QScrollBar>
 #include <QTest>
+
+#include <algorithm>
 
 class SmoothScrollerTest : public QObject
 {
@@ -11,12 +13,13 @@ class SmoothScrollerTest : public QObject
 private slots:
     void springDoesNotDependOnFrameRate();
     void springNeverPassesTheTarget();
+    void springIsCloseToTheTargetAfterNominalTime();
     void reachesTheTarget();
     void wheelDistance_data();
     void wheelDistance();
     void wheelStepsDoNotAccelerate_data();
     void wheelStepsDoNotAccelerate();
-    void heldKeyDistanceMatchesLinearAnimation();
+    void heldKeyMovesAtNominalSpeed();
     void acceptsInputAfterNominalTime();
     void nominalPositionDoesNotReachTheEndEarly_data();
     void nominalPositionDoesNotReachTheEndEarly();
@@ -68,6 +71,14 @@ void SmoothScrollerTest::springNeverPassesTheTarget()
         previous = spring.position();
     }
     QVERIFY(spring.isSettled());
+}
+
+void SmoothScrollerTest::springIsCloseToTheTargetAfterNominalTime()
+{
+    ScrollSpring spring;
+    spring.setTarget(1000);
+    spring.advance(0.25);
+    QVERIFY(spring.position() >= 985);
 }
 
 void SmoothScrollerTest::reachesTheTarget()
@@ -131,25 +142,25 @@ void SmoothScrollerTest::wheelStepsDoNotAccelerate()
     QCOMPARE(bar.value(), 50000 + 8 * delta);
 }
 
-void SmoothScrollerTest::heldKeyDistanceMatchesLinearAnimation()
+void SmoothScrollerTest::heldKeyMovesAtNominalSpeed()
 {
-    QScrollBar bar, linearBar;
+    QScrollBar bar;
     bar.setRange(0, 100000);
-    linearBar.setRange(0, 100000);
     SmoothScroller scroller(&bar);
-    QPropertyAnimation linear(&linearBar, "sliderPosition");
+    QElapsedTimer clock;
+    double expected = 0.0;
     for (int i = 0; i < 20; ++i) {
+        // The real time between the steps, a busy machine can wait much longer than 33 ms.
+        if (clock.isValid())
+            expected += 1500 * std::min(1.0, clock.nsecsElapsed() / 250e6);
+        clock.start();
         scroller.scrollTo(scroller.nominalPosition() + 1500, true);
-        linear.stop();
-        linear.setDuration(250);
-        linear.setStartValue(linearBar.sliderPosition());
-        linear.setEndValue(linearBar.sliderPosition() + 1500);
-        linear.start();
         QTest::qWait(33);
     }
+    expected += 1500;
     QTest::qWait(900);
-    qInfo("spring %d, linear %d", bar.value(), linearBar.value());
-    QVERIFY(qAbs(bar.value() - linearBar.value()) <= linearBar.value() * 0.15);
+    qInfo("spring %d, expected %d", bar.value(), qRound(expected));
+    QVERIFY(qAbs(bar.value() - expected) <= expected * 0.05);
 }
 
 void SmoothScrollerTest::acceptsInputAfterNominalTime()
@@ -195,8 +206,14 @@ void SmoothScrollerTest::nominalPositionDoesNotReachTheEndEarly()
         scroller.scrollTo(scroller.nominalPosition() + step, true);
         QTest::qWait(33);
     }
-    QVERIFY(clock.elapsed() < 600);
-    QVERIFY(qAbs(bar.value() - end) <= 12); // 1.5% of the step
+    const qint64 elapsed = clock.elapsed();
+    QVERIFY(elapsed < 600);
+
+    // Before the nominal time (minus the last half pixel, which is rounded), only a
+    // page that has arrived can be at the end.
+    const qint64 nominalTime = static_cast<qint64>(250 * (1.0 - 0.5 / qAbs(end - start)));
+    QVERIFY(bar.value() == end || elapsed >= nominalTime);
+    QTRY_COMPARE(bar.value(), end);
 }
 
 void SmoothScrollerTest::changingDirectionTurnsBackAtOnce()
