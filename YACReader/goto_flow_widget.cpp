@@ -91,6 +91,8 @@ GoToFlowWidget::GoToFlowWidget(QWidget *parent, FlowType flowType)
     } else {
         rhiFlow = new YACReaderPageFlow3D();
         rhiContainer = QWidget::createWindowContainer(rhiFlow, this);
+        // Inside a scroll area Qt makes all the ancestors native, which breaks the reader on Wayland with fractional scaling.
+        rhiContainer->setAttribute(Qt::WA_DontCreateNativeAncestors);
         rhiContainer->setFocusPolicy(Qt::StrongFocus);
         setFocusProxy(rhiContainer);
         // The flow is a native window, so key events that it ignores do not propagate to this widget.

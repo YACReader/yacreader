@@ -9,6 +9,7 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 * Make scrolling smoother in all the reading modes, using the mouse wheel, the keyboard or dragging the page. The movement now follows the refresh rate of your screen.
 * Improve the performance of the continuous scroll mode in high resolution screens. Pages get sharp sooner when scrolling fast, and less memory is used.
 * The mouse wheel now scrolls a distance based on the size of the window, follows the scroll speed set in your system, and no longer speeds up when the wheel is turned quickly.
+* Fix the reader getting broken and slow after opening the "go to" flow on Linux with Wayland and fractional scaling.
 
 ### YACReaderLibrary
 
