@@ -1,10 +1,21 @@
 #include "compressed_archive.h"
 
+#include "zip_index.h"
+
 #define archive_error(msg) msg << ": [" << archive_errno(a) << "]" << archive_error_string(a)
 
 CompressedArchive::CompressedArchive(const QString &filePath, QObject *parent)
     : QObject(parent), a(nullptr), num_entries(0), valid(false), idx(0), filename(filePath)
 {
+    zipIndex = std::make_unique<ZipIndex>();
+    if (zipIndex->open(filename)) {
+        entries = zipIndex->fileNames();
+        num_entries = entries.size();
+        valid = true;
+        return;
+    }
+    zipIndex.reset();
+
     if (!open_archive()) {
         qWarning() << "error opening archive:" << filename;
         return;
@@ -110,6 +121,27 @@ void CompressedArchive::getAllData(const QVector<quint32> &indexes,
     if (indexes.isEmpty())
         return;
 
+    if (zipIndex) {
+        for (quint32 index : indexes) {
+            if (!delegate || delegate->isCancelled())
+                return;
+
+            QByteArray bytes;
+            switch (zipIndex->read(index, bytes)) {
+            case ZipIndex::ReadStatus::Ok:
+                delegate->fileExtracted(index, bytes);
+                break;
+            case ZipIndex::ReadStatus::CrcError:
+                delegate->crcError(index);
+                break;
+            case ZipIndex::ReadStatus::FatalError:
+                delegate->unknownError(index);
+                return;
+            }
+        }
+        return;
+    }
+
     for (int i = 0; i < indexes.count(); i++) {
         if (delegate == nullptr || delegate->isCancelled())
             return;
@@ -145,6 +177,16 @@ QByteArray CompressedArchive::read_entry()
 
 QByteArray CompressedArchive::getRawDataAtIndex(int index)
 {
+    if (zipIndex) {
+        if (index < 0 || index >= num_entries)
+            return { };
+
+        QByteArray bytes;
+        if (zipIndex->read(index, bytes) != ZipIndex::ReadStatus::Ok)
+            return { };
+        return bytes;
+    }
+
     QByteArray bytes;
     if (archive_seek(index)) {
         bytes = read_entry();

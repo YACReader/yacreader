@@ -6,10 +6,14 @@
 #include <QDebug>
 #include <QObject>
 
+#include <memory>
+
 extern "C" {
 #include <archive.h>
 #include <archive_entry.h>
 }
+
+class ZipIndex;
 
 class CompressedArchive : public QObject
 {
@@ -28,6 +32,7 @@ public slots:
     bool toolsLoaded() { return true; }
 
 private:
+    std::unique_ptr<ZipIndex> zipIndex;
     archive *a;
     QStringList entries;
     int num_entries;

@@ -81,7 +81,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libarchive-dev libgl-dev libgles2-mesa-dev \
+          sudo apt-get install -y libarchive-dev zlib1g-dev libgl-dev libgles2-mesa-dev \
             libfontconfig1-dev libfreetype-dev libxkbcommon-dev libpoppler-qt6-dev \
             libspeechd-dev
 

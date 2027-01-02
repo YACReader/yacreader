@@ -2,6 +2,9 @@
 
 add_subdirectory(concurrent_queue_test)
 add_subdirectory(compressed_archive_test)
+if(DECOMPRESSION_BACKEND STREQUAL "libarchive")
+    add_subdirectory(libarchive_zip_index_test)
+endif()
 add_subdirectory(continuous_view_model_test)
 add_subdirectory(double_page_layout_test)
 add_subdirectory(pdf_render_size_test)
