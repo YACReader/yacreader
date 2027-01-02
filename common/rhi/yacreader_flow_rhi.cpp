@@ -526,6 +526,10 @@ void YACReaderFlow3D::renderScene(QRhiCommandBuffer *cb)
         if (idx < 0 || idx >= images.size() || !images[idx].texture)
             continue;
 
+        // Painted in the plain background color, so it would not be visible
+        if (coverOpacity(images[idx]) <= 0.0f)
+            continue;
+
         if (!isVisibleInNDC(images[idx], true, false))
             continue;
 
@@ -542,6 +546,10 @@ void YACReaderFlow3D::renderScene(QRhiCommandBuffer *cb)
     // Phase 2: Add all covers (and marks)
     for (int idx : drawOrder) {
         if (idx < 0 || idx >= images.size() || !images[idx].texture)
+            continue;
+
+        // Painted in the plain background color, so it would not be visible
+        if (coverOpacity(images[idx]) <= 0.0f)
             continue;
 
         if (!isVisibleInNDC(images[idx], false, false)) {
@@ -720,6 +728,11 @@ void YACReaderFlow3D::renderScene(QRhiCommandBuffer *cb)
 #endif
 }
 
+float YACReaderFlow3D::coverOpacity(const YACReader3DImageRHI &image) const
+{
+    return 1 - 1 / (config.animationFadeOutDist + config.viewRotateLightStrenght * fabs(viewRotate)) * fabs(0 - image.current.x);
+}
+
 void YACReaderFlow3D::prepareDrawData(const YACReader3DImageRHI &image, bool isReflection, bool isMark,
                                       const QMatrix4x4 &viewProjectionMatrix,
                                       float *outInstanceData, UniformData &outUniformData)
@@ -728,7 +741,7 @@ void YACReaderFlow3D::prepareDrawData(const YACReader3DImageRHI &image, bool isR
     float h = image.height;
 
     // Calculate opacity
-    float opacity = 1 - 1 / (config.animationFadeOutDist + config.viewRotateLightStrenght * fabs(viewRotate)) * fabs(0 - image.current.x);
+    float opacity = coverOpacity(image);
 
     // Calculate shading
     float LShading = ((config.rotation != 0) ? ((image.current.rot < 0) ? 1 - 1 / config.rotation * image.current.rot : 1) : 1);
