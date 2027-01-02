@@ -11,6 +11,7 @@
 #include "scroll_management.h"
 #include "yacreader_global.h"
 
+#include <QElapsedTimer>
 #include <QWindow>
 
 #include <rhi/qrhi.h>
@@ -47,6 +48,7 @@ class YACReaderFlow3D : public QWindow, public ScrollManagement
 
 protected:
     int timerId;
+    QElapsedTimer animationClock;
 
     YACReader3DImageRHI dummy;
     int viewRotateActive;
@@ -54,7 +56,7 @@ protected:
 
     void calcPos(YACReader3DImageRHI &image, int pos);
     void calcVector(YACReader3DVector &vector, int pos);
-    bool animate(YACReader3DVector &currentVector, YACReader3DVector &toVector);
+    bool animate(YACReader3DVector &currentVector, YACReader3DVector &toVector, float step, float rotationStep);
     void prepareInstanceData(const YACReader3DImageRHI &image, bool isReflection, QVector<float> &data);
 
     int updateCount;
@@ -192,12 +194,11 @@ protected:
     /*** System info ***/
     float viewRotate;
 
-    static int updateInterval;
-
     bool flowRightToLeft;
 
     void startAnimationTimer();
     void stopAnimationTimer();
+    int frameInterval() const;
 
     // Rendering surface callbacks
     bool event(QEvent *event) override;

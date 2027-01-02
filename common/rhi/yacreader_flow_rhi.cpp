@@ -8,12 +8,12 @@
 #include <QPainter>
 #include <QPlatformSurfaceEvent>
 #include <QScopedValueRollback>
+#include <QScreen>
 #if defined(YACREADER_RHI_PERF)
 #include <QElapsedTimer>
 #endif
+#include <algorithm>
 #include <cmath>
-
-int YACReaderFlow3D::updateInterval = 16;
 
 static QShader getShader(const QString &name)
 {
@@ -22,6 +22,16 @@ static QShader getShader(const QString &name)
 }
 
 namespace {
+// The animation steps of the presets are for frames of this duration
+constexpr double presetFrameMs = 16.0;
+// A longer pause must not make the covers jump
+constexpr double maxFrameMs = 100.0;
+
+float stepForFrames(float step, double frames)
+{
+    return static_cast<float>(1.0 - std::pow(1.0 - std::min(step, 1.0f), frames));
+}
+
 QString rhiBackendDisplayName(QRhi::Implementation implementation)
 {
     switch (implementation) {
@@ -91,6 +101,12 @@ YACReaderFlow3D::YACReaderFlow3D(struct Preset p)
     stepBackup = config.animationStep / config.animationSpeedUp;
 
     timerId = -1;
+    connect(this, &QWindow::screenChanged, this, [this] {
+        if (timerId != -1) {
+            stopAnimationTimer();
+            startAnimationTimer();
+        }
+    });
 }
 
 YACReaderFlow3D::~YACReaderFlow3D()
@@ -120,7 +136,13 @@ void YACReaderFlow3D::timerEvent(QTimerEvent *event)
 void YACReaderFlow3D::startAnimationTimer()
 {
     if (timerId == -1)
-        timerId = startTimer(updateInterval);
+        timerId = startTimer(frameInterval(), Qt::PreciseTimer);
+}
+
+int YACReaderFlow3D::frameInterval() const
+{
+    const qreal refreshRate = screen() ? screen()->refreshRate() : 0.0;
+    return std::max(1, static_cast<int>(1000.0 / (refreshRate > 0.0 ? refreshRate : 60.0)));
 }
 
 void YACReaderFlow3D::stopAnimationTimer()
@@ -129,6 +151,7 @@ void YACReaderFlow3D::stopAnimationTimer()
         killTimer(timerId);
         timerId = -1;
     }
+    animationClock.invalidate();
 }
 
 void YACReaderFlow3D::initializeScene(QRhiCommandBuffer *cb)
@@ -1179,7 +1202,7 @@ void YACReaderFlow3D::calcVector(YACReader3DVector &vector, int pos)
     vector.rot = dummy.current.rot;
 }
 
-bool YACReaderFlow3D::animate(YACReader3DVector &currentVector, YACReader3DVector &toVector)
+bool YACReaderFlow3D::animate(YACReader3DVector &currentVector, YACReader3DVector &toVector, float step, float rotationStep)
 {
     float rotDiff = toVector.rot - currentVector.rot;
     float xDiff = toVector.x - currentVector.x;
@@ -1189,12 +1212,12 @@ bool YACReaderFlow3D::animate(YACReader3DVector &currentVector, YACReader3DVecto
     if (fabs(rotDiff) < 0.01 && fabs(xDiff) < 0.001 && fabs(yDiff) < 0.001 && fabs(zDiff) < 0.001)
         return true;
 
-    currentVector.x = currentVector.x + (xDiff)*config.animationStep;
-    currentVector.y = currentVector.y + (yDiff)*config.animationStep;
-    currentVector.z = currentVector.z + (zDiff)*config.animationStep;
+    currentVector.x = currentVector.x + xDiff * step;
+    currentVector.y = currentVector.y + yDiff * step;
+    currentVector.z = currentVector.z + zDiff * step;
 
     if (fabs(rotDiff) > 0.01) {
-        currentVector.rot = currentVector.rot + (rotDiff) * (config.animationStep * config.preRotation);
+        currentVector.rot = currentVector.rot + rotDiff * rotationStep;
     } else {
         viewRotateActive = 0;
     }
@@ -1297,14 +1320,20 @@ void YACReaderFlow3D::updatePositions()
     int count;
     bool stopAnimation = true;
 
+    const double elapsedMs = animationClock.isValid() ? animationClock.nsecsElapsed() / 1e6 : frameInterval();
+    animationClock.start();
+    const double frames = std::min(elapsedMs, maxFrameMs) / presetFrameMs;
+    const float step = stepForFrames(config.animationStep, frames);
+    const float rotationStep = stepForFrames(config.animationStep * config.preRotation, frames);
+
     for (count = numObjects - 1; count > -1; count--) {
         calcVector(images[count].animEnd, count - currentSelected);
-        if (!animate(images[count].current, images[count].animEnd))
+        if (!animate(images[count].current, images[count].animEnd, step, rotationStep))
             stopAnimation = false;
     }
 
     if (!viewRotateActive) {
-        viewRotate += (0 - viewRotate) * config.viewRotateSub;
+        viewRotate += (0 - viewRotate) * stepForFrames(config.viewRotateSub, frames);
     }
 
     if (fabs(images[currentSelected].current.x - images[currentSelected].animEnd.x) < 1) {
