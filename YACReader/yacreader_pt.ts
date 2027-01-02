@@ -337,6 +337,12 @@
         <translation>Mostrar hora no rótulo de informações da página atual</translation>
     </message>
     <message>
+        <location filename="main_window_viewer.cpp" line="614"/>
+        <location filename="options_dialog.cpp" line="62"/>
+        <source>Show page slider at the bottom</source>
+        <translation>Mostrar controle deslizante de páginas na parte inferior</translation>
+    </message>
+    <message>
         <location filename="options_dialog.cpp" line="64"/>
         <source>Magnifying glass</source>
         <translation>Lupa</translation>

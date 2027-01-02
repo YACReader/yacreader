@@ -107,12 +107,15 @@ public:
     void setShowInformation(bool b) { settings->setValue(SHOW_INFO, b); }
     bool getShowTimeInInformation() { return settings->value(SHOW_TIME_IN_INFO, true).toBool(); }
     void setShowTimeInInformation(bool b) { settings->setValue(SHOW_TIME_IN_INFO, b); }
+    bool getShowPageSlider() { return settings->value(SHOW_PAGE_SLIDER, false).toBool(); }
+    void setShowPageSlider(bool b) { settings->setValue(SHOW_PAGE_SLIDER, b); }
     QDate getLastVersionCheck() { return settings->value(LAST_VERSION_CHECK).toDate(); }
     void setLastVersionCheck(const QDate &date) { settings->setValue(LAST_VERSION_CHECK, date); }
     int getNumDaysBetweenVersionChecks() { return settings->value(NUM_DAYS_BETWEEN_VERSION_CHECKS, 1).toInt(); }
     void setNumDaysBetweenVersionChecks(int days) { return settings->setValue(NUM_DAYS_BETWEEN_VERSION_CHECKS, days); }
     bool getQuickNaviMode() { return settings->value(QUICK_NAVI_MODE).toBool(); }
-    bool getDisableShowOnMouseOver() { return settings->value(DISABLE_MOUSE_OVER_GOTO_FLOW).toBool(); }
+    // The page slider owns the bottom edge while visible. Manual Go To Flow still works.
+    bool getDisableShowOnMouseOver() { return getShowPageSlider() || settings->value(DISABLE_MOUSE_OVER_GOTO_FLOW).toBool(); }
     bool getUseSoftwareGoToFlow() { return settings->value(USE_SOFTWARE_GO_TO_FLOW, false).toBool(); }
     void setUseSoftwareGoToFlow(bool b) { settings->setValue(USE_SOFTWARE_GO_TO_FLOW, b); }
     bool getDoNotTurnPageOnScroll() { return settings->value(DO_NOT_TURN_PAGE_ON_SCROLL, false).toBool(); }

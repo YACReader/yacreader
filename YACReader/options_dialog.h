@@ -21,6 +21,7 @@ class OptionsDialog : public YACReaderOptionsDialog, protected Themable
     Q_OBJECT
 public:
     OptionsDialog(QWidget *parent = nullptr);
+    void setShowPageSlider(bool show);
 
 protected:
     void applyTheme(const Theme &theme) override;
@@ -32,6 +33,7 @@ private:
     QComboBox *languageCombo;
 
     QCheckBox *showTimeInInformationLabel;
+    QCheckBox *showPageSlider;
 
     QCheckBox *circularMagnifyingGlass;
     QCheckBox *magnifyingGlassRing;

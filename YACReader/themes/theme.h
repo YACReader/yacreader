@@ -147,6 +147,8 @@ struct ToolbarTheme {
     QIcon continuousScrollAction18x18;
     QIcon showFlowAction;
     QIcon showFlowAction18x18;
+    QIcon showPageSliderAction;
+    QIcon showPageSliderAction18x18;
 };
 
 struct ViewerTheme {

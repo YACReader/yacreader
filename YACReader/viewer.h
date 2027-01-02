@@ -291,6 +291,7 @@ signals:
     void pageAvailable(bool);
     void pageIsBookmark(bool);
     void comicLoaded();
+    void readingProgressChanged(int page, int total, const QString &pages, bool doubleMangaPage);
     void reset();
     void openNextComic();
     void openPreviousComic();

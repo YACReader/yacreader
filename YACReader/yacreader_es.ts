@@ -427,6 +427,12 @@
         <translation>Mostrar la hora en la etiqueta de información de la página actual</translation>
     </message>
     <message>
+        <location filename="main_window_viewer.cpp" line="614"/>
+        <location filename="options_dialog.cpp" line="62"/>
+        <source>Show page slider at the bottom</source>
+        <translation>Mostrar el selector deslizante de páginas en la parte inferior</translation>
+    </message>
+    <message>
         <location filename="options_dialog.cpp" line="64"/>
         <source>Magnifying glass</source>
         <translation>Lupa</translation>

@@ -165,6 +165,7 @@ Theme makeTheme(const ThemeParams &params)
     setToolbarIconPairT(theme.toolbar.fitToPageAction, theme.toolbar.fitToPageAction18x18, ":/images/viewer_toolbar/fitToPage.svg");
     setToolbarIconPairT(theme.toolbar.continuousScrollAction, theme.toolbar.continuousScrollAction18x18, ":/images/viewer_toolbar/toContinuousScroll.svg");
     setToolbarIconPairT(theme.toolbar.showFlowAction, theme.toolbar.showFlowAction18x18, ":/images/viewer_toolbar/flow.svg");
+    setToolbarIconPairT(theme.toolbar.showPageSliderAction, theme.toolbar.showPageSliderAction18x18, ":/images/viewer_toolbar/pageSlider.svg");
     // end Toolbar & actions
 
     // Viewer

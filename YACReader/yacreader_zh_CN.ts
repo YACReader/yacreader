@@ -352,6 +352,12 @@
         <translation>在当前页面信息标签中显示时间</translation>
     </message>
     <message>
+        <location filename="main_window_viewer.cpp" line="614"/>
+        <location filename="options_dialog.cpp" line="62"/>
+        <source>Show page slider at the bottom</source>
+        <translation>在底部显示选页滑条</translation>
+    </message>
+    <message>
         <location filename="options_dialog.cpp" line="64"/>
         <source>Magnifying glass</source>
         <translation>放大镜</translation>
