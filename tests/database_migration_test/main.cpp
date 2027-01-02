@@ -233,7 +233,7 @@ void DatabaseMigrationTest::upgradesHistoricalSchemas()
                            "tbl_name IN ('placeholder', 'reading_list_entry', 'label_entry', 'smart_list', "
                            "'reading_list_folder', 'smart_list_folder', 'folder_placeholder') "
                            "OR name = 'comic_delete_last_known_file' OR name = 'comic_comic_info_id_index' "
-                           "OR name IN ('folder_parent_index', 'comic_parent_index', 'comic_info_added_index') ORDER BY type, name";
+                           "OR name IN ('folder_parent_index', 'comic_parent_index', 'comic_info_added_index', 'last_time_opened_index') ORDER BY type, name";
     QCOMPARE(strings(library.path(), schema), strings(freshLibrary.path(), schema));
     const QString labelIndexes = "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'label'";
     QCOMPARE(strings(library.path(), labelIndexes), QStringList({ "label_ordering_index" }));
