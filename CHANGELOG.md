@@ -2,11 +2,19 @@
 
 Version counting is based on semantic versioning (Major.Feature.Patch)
 
-## 10.6.1
+## 10.7.0
+
+### YACReader
+
+* Make scrolling smoother in all the reading modes, using the mouse wheel, the keyboard or dragging the page. The movement now follows the refresh rate of your screen.
+* Improve the performance of the continuous scroll mode in high resolution screens. Pages get sharp sooner when scrolling fast, and less memory is used.
+* The mouse wheel now scrolls a distance based on the size of the window, follows the scroll speed set in your system, and no longer speeds up when the wheel is turned quickly.
 
 ### YACReaderLibrary
 
 * Bring the app to the foreground if it's running and it's launched again.
+* Remember the address selected in Server connectivity, and offer the name of the computer as an address when it is available in your network, so you can connect even if the IP changes.
+* Fix comics removed from "Reading" coming back after syncing with YACReader for iOS.
 
 ### WebUI
 
